@@ -47,11 +47,11 @@ The selected model must outperform both baselines in F1-score on the same test s
 
 ### 2.6 Evaluation Procedure
 1. Train each model on the training set
-2. Validate using 5-fold cross-validation
-3. Evaluate on held-out test set
-4. Compare confusion matrices
-5. Analyze errors (false positives and false negatives)
-6. Select best model based on F1-score and inference time
+2. Compare models on the validation split using 5-fold cross-validation (F1-score and inference time)
+3. Select the model and fix the risk thresholds using the validation split only
+4. Evaluate the selected model once on the held-out test split (the test split is not used for any selection)
+5. Compare confusion matrices and analyze errors (false positives and false negatives) on the test split
+6. Report the baseline models on the same test split for comparison
 
 ## 3. API Performance Testing
 
