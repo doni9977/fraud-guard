@@ -46,7 +46,7 @@ To ensure high model precision and timely engineering execution, strict project 
 
 ### In-Scope
 - **Text-based Message Analysis**: Evaluation of textual content entered through the web interface or received through the planned SMS and Telegram integrations.
-- **Binary & Multi-class Fraud Classification**: Identifying spam, phishing, financial fraud, impersonation, and legitimate messages (ham).
+- **Three-level Risk Classification**: A binary fraud-probability model whose output is mapped to *Safe*, *Suspicious* or *Fraudulent* (FR-2). Fraud type labels (spam, phishing, impersonation, etc.) are not predicted by the model; they appear only as indicators in the explanation.
 - **Explainability & Confidence Scoring**: Providing confidence percentages and indicator signals (e.g., suspicious keywords, deceptive urgency markers, link anomalies).
 - **Interactive Web Interface**: A responsive web portal for submitting content and inspecting historical submission insights.
 - **RESTful API**: Standardized backend interfaces for submitting analysis requests and fetching classifications.
