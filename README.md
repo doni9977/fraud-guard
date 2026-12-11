@@ -122,10 +122,10 @@ The system follows a modular microservice-inspired architecture, separating clie
 │   └── exports/              # Generated diagram exports
 ├── docs/                     # Diploma documentation, requirements specs, and academic reports
 ├── src/
-│   ├── backend/              # Go RESTful API service (Gin framework, database migrations)
-│   ├── frontend/             # React + TypeScript single-page web application
-│   └── ml/                   # Python NLP models, preprocessing pipelines, and inference service
-├── tests/                    # Integration, end-to-end, and performance test suites
+│   ├── frontend/             # EXISTS: React + TypeScript SPA (Vite, Tailwind, mock API)
+│   ├── backend/              # PLANNED: Go RESTful API service (Gin, database migrations)
+│   └── ml/                   # PLANNED: Python NLP models, preprocessing and inference service
+├── tests/                    # PLANNED: integration, end-to-end and performance suites
 ├── .gitignore                # Comprehensive Git ignore rules for Go, Python, Node.js, and OS files
 └── README.md                 # Project documentation and repository entry point
 ```
@@ -148,13 +148,35 @@ The system follows a modular microservice-inspired architecture, separating clie
 ## 10. Getting Started & Setup Guide
 
 > [!NOTE]
-> The project is currently in the **Analysis and Design Phase**. Detailed installation, execution, and testing guides will be provided here as runnable service code is integrated into the repository.
+> Implemented so far: the **frontend** (`src/frontend`) runs against an in-browser mock of the API contract in [`docs/prototype.md`](./docs/prototype.md). The Go backend, ML service and database are planned and not yet in the repository. Mock responses are demo values, not model output.
 
 ### Prerequisites
-- Go 1.21+
-- Python 3.10+
-- Node.js 18+ & npm/yarn
-- PostgreSQL 15+
+- Node.js 18+ & npm (frontend)
+- Go 1.21+ (backend, planned)
+- Python 3.10+ (ML service, planned)
+- PostgreSQL 15+ (planned)
+
+### Frontend: run, test, build
+
+```bash
+cd src/frontend
+cp .env.example .env      # keep VITE_USE_MOCK=true until the backend exists
+npm install
+npm run dev               # http://localhost:5173
+npm test                  # unit and flow tests (Vitest + Testing Library)
+npm run lint              # ESLint
+npm run typecheck         # TypeScript
+npm run build             # production build to dist/
+```
+
+`VITE_USE_MOCK=true` serves responses from MSW, following `POST /api/v1/analyze` and `POST /api/v1/feedback`. Set it to `false` and point `VITE_API_URL` at the backend to use the real API.
+
+The frontend follows the Figma screens saved in [`docs/figma`](./docs/figma). Implemented pages: Overview, Analyze Message (with the analyzing state), Analysis Result, Analysis History (search, filters, pagination, CSV export), Connected Sources, API Documentation, and Settings & Privacy. The interface is available in English, Russian and Kazakh.
+
+What is real and what is not yet:
+- **Works now:** input validation, result page with risk scale and indicators, local history, notifications for high-risk results, report of incorrect results, language switch, profile and privacy settings, deletion of stored metadata.
+- **Demo only:** in mock mode the classification comes from a keyword heuristic (`src/frontend/src/mocks/fixtures.ts`), not from the ML model, and the UI says so. Statistics on the Overview page are calculated from analyses stored in the browser.
+- **Planned:** SMS and Telegram sources, user accounts, `GET /api/v1/analyses`, Telegram notifications. These are shown as *Planned* in the interface.
 
 ### Instructions
 The implementation is currently at the analysis and design stage. Run commands will be added when the backend, frontend, and ML services are integrated.
