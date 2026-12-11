@@ -8,7 +8,7 @@ This document outlines the testing strategy, evaluation metrics, and acceptance 
 ### 2.1 Dataset
 - Training/validation/test split: 70/15/15, stratified by class, fixed random seed (42) so results can be reproduced
 - Cross-validation: 5-fold stratified on the training part
-- Dataset sources: public datasets (UCI SMS Spam Collection, a public smishing dataset), supplemented with manually collected and anonymised samples. Each source, its licence and class balance are recorded in `src/ml/data/README.md`
+- Dataset sources: public datasets (UCI SMS Spam Collection, a public smishing dataset), supplemented with manually collected and anonymised samples. The dataset description (each source, its licence, class balance and labelling procedure) is planned and will be added with the dataset itself under `src/ml/data/`; it is not in the repository yet.
 - The test split is used only once, for the final comparison of models
 
 ### 2.2 Labels and the three risk classes
