@@ -87,7 +87,7 @@ of the current project scope.
 | Often difficult, I have to double-check | 4 | 20% |
 | Very difficult, modern scammers are highly convincing | 5 | 25% |
 
-Half of the respondents described identifying fraudulent messages as often
+45% of respondents (9 of 20) described identifying fraudulent messages as often
 difficult or very difficult. Another 30% usually manage to identify them but
 still experience uncertainty. This supports the need for an explanation of
 the warning signs rather than a result that only displays a label.
@@ -180,7 +180,7 @@ The survey results support the following decisions:
 1. **Web-first MVP:** 70% of respondents were positive or probably positive
    about a web-based checking service, so the web submission flow remains the
    guaranteed core scenario.
-2. **Explainable results:** 50% of respondents found identification difficult
+2. **Explainable results:** 45% of respondents found identification difficult
    or very difficult, and 25% selected explanations as an important feature.
    Results should therefore include reasons, indicators, and safety advice.
 3. **Link and social-engineering signals:** Link checking was selected by 50%
@@ -189,7 +189,7 @@ The survey results support the following decisions:
 4. **External channels:** SMS was selected by 60% and messengers by 50%.
    This supports the normalized ingestion contract and planned Telegram/SMS
    adapters.
-5. **Privacy and trust:** 30% were probably not interested and 5% did not
+5. **Privacy and trust:** 25% answered "probably not" and 5% did not
    trust such services. The system should communicate what is stored, avoid
    hidden monitoring, and avoid deleting or blocking original messages.
 6. **Controlled scope:** Mobile applications, browser extensions, offline
