@@ -1,0 +1,414 @@
+{
+  "app": {
+    "name": "FraudGuard",
+    "tagline": "Fraud message protection",
+    "footer": "FraudGuard · Diploma Project 2026",
+    "footerRight": "Privacy-first message analysis",
+    "demoMode": "Demo mode",
+    "demoModeHint": "Results come from a mock API, not the real model.",
+    "apiMode": "Connected to API"
+  },
+  "nav": {
+    "workspace": "Workspace",
+    "overview": "Overview",
+    "analyze": "Analyze Message",
+    "history": "Analysis History",
+    "sources": "Connected Sources",
+    "api": "API Documentation",
+    "settings": "Settings",
+    "settingsPage": "Settings & Privacy",
+    "result": "Analysis Result",
+    "notFound": "Not found",
+    "label": "Main navigation",
+    "skip": "Skip to content",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "breadcrumb": "Breadcrumb"
+  },
+  "user": {
+    "defaultName": "FraudGuard user",
+    "accountType": "Student account",
+    "openSettings": "Open settings"
+  },
+  "language": {
+    "label": "Interface language",
+    "sub": {
+      "en": "English",
+      "ru": "Russian",
+      "kk": "Kazakh"
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "open": "Notifications",
+    "unread_one": "{{count}} unread notification",
+    "unread_other": "{{count}} unread notifications",
+    "empty": "No notifications yet. High-risk results appear here.",
+    "markAll": "Mark all as read",
+    "highRisk": "High-risk message detected",
+    "body": "{{source}} · confidence {{confidence}}%",
+    "browserTitle": "FraudGuard: high-risk message",
+    "browserBody": "Do not open links or share personal information."
+  },
+  "overview": {
+    "title": "Message Security Overview",
+    "subtitle": "Analyze suspicious messages and understand the reasons behind the result.",
+    "cta": "Analyze a message",
+    "stats": {
+      "analyzed": "Messages analyzed",
+      "analyzedHint": "This month",
+      "highRisk": "High-risk messages",
+      "highRiskHint": "Requires attention",
+      "avgConfidence": "Average confidence",
+      "avgConfidenceHint": "Model confidence",
+      "sources": "Connected sources",
+      "sourcesHint": "No sources connected yet",
+      "noData": "—"
+    },
+    "statsNote": "Statistics are calculated from analyses stored in this browser.",
+    "quick": {
+      "eyebrow": "Quick action",
+      "title": "Quick Analysis",
+      "subtitle": "Check a message for signs of fraud in seconds.",
+      "private": "Private by default",
+      "viewHistory": "View analysis history"
+    },
+    "safety": {
+      "title": "Safety reminder",
+      "text": "Never share verification codes, passwords, or bank card details. FraudGuard provides an assessment, but the final decision remains with you."
+    },
+    "recent": {
+      "title": "Recent analyses",
+      "subtitle": "Your latest message assessments.",
+      "viewAll": "View all",
+      "empty": "No analyses yet. Paste a message above to get started."
+    }
+  },
+  "analyze": {
+    "title": "Analyze a Message",
+    "subtitle": "Paste a suspicious message to receive a risk assessment and an explanation.",
+    "detailsTitle": "Message details",
+    "detailsSubtitle": "Provide the complete text for a more accurate assessment.",
+    "encrypted": "Encrypted in transit",
+    "content": "Message content",
+    "placeholder": "Paste a suspicious SMS or Telegram message here…",
+    "counter": "{{value}} / {{max}}",
+    "examples": "Try an example:",
+    "language": "Message language",
+    "source": "Message source",
+    "sourceOptions": {
+      "web": "Web form",
+      "sms": "SMS app (planned)",
+      "telegram": "Telegram bot (planned)"
+    },
+    "consent": "I confirm that I have permission to analyze this message.",
+    "clear": "Clear",
+    "run": "Run analysis",
+    "button": "Analyze message",
+    "privacyTitle": "Privacy note",
+    "privacyText": "Message content is processed for analysis. Full private message bodies are not stored by default.",
+    "lang": {
+      "auto": "Auto-detect",
+      "en": "English",
+      "ru": "Russian",
+      "kk": "Kazakh"
+    },
+    "how": {
+      "eyebrow": "Process",
+      "title": "How it works",
+      "subtitle": "FraudGuard evaluates language patterns without making decisions on your behalf.",
+      "s1": "Submit a message",
+      "s1d": "Paste message text and choose its source.",
+      "s2": "Machine learning analysis",
+      "s2d": "The model checks known fraud indicators.",
+      "s3": "Review the explanation",
+      "s3d": "Understand risk signals and recommended actions."
+    },
+    "progress": {
+      "eyebrow": "Machine learning analysis",
+      "title": "Analyzing message",
+      "text": "We're checking language patterns, links, urgency signals, and impersonation indicators.",
+      "s1": "Text prepared",
+      "s2": "Evaluating indicators",
+      "s3": "Generating explanation"
+    }
+  },
+  "errors": {
+    "empty": "Enter a message to analyze.",
+    "too_long": "The message is longer than 10,000 characters.",
+    "consent": "Confirm that you have permission to analyze this message.",
+    "rate_limited": "Too many requests. Please wait a minute and try again.",
+    "timeout": "The analysis took too long. Please try again.",
+    "network": "Could not reach the server. Check your connection.",
+    "server": "The service is temporarily unavailable. Please try again later.",
+    "bad_request": "The message could not be analyzed. Please check it and try again."
+  },
+  "classification": {
+    "safe": "Safe",
+    "suspicious": "Suspicious",
+    "fraudulent": "Fraudulent"
+  },
+  "source": {
+    "web": "Web",
+    "sms": "SMS",
+    "telegram": "Telegram"
+  },
+  "indicator": {
+    "urgency": {
+      "title": "Urgency language",
+      "description": "The message pressures the recipient to act immediately."
+    },
+    "suspicious_url": {
+      "title": "Suspicious link",
+      "description": "The link may lead to an untrusted website."
+    },
+    "sensitive_info": {
+      "title": "Sensitive information",
+      "description": "The sender asks for information that should remain private."
+    },
+    "impersonation": {
+      "title": "Impersonation indicator",
+      "description": "The message appears to imitate a trusted organization."
+    },
+    "reward_or_prize": {
+      "title": "Prize or reward offer",
+      "description": "The message promises an unexpected reward."
+    }
+  },
+  "result": {
+    "title": "Analysis Result",
+    "analyzedAt": "Analyzed {{date}} at {{time}}",
+    "headline": {
+      "fraudulent": "This message has a high probability of being fraudulent.",
+      "suspicious": "This message shows some signs of fraud.",
+      "safe": "No strong signs of fraud were found."
+    },
+    "sub": "Automated risk assessment based on message content and context.",
+    "confidence": "Model confidence",
+    "risk": {
+      "high": "High risk",
+      "medium": "Elevated risk",
+      "low": "Low risk"
+    },
+    "scale": {
+      "low": "Low risk",
+      "elevated": "Elevated",
+      "high": "High risk",
+      "label": "Risk scale"
+    },
+    "warning": {
+      "fraudulent": {
+        "title": "Do not open links or share personal information.",
+        "text": "The message contains multiple indicators commonly associated with financial fraud and social engineering."
+      },
+      "suspicious": {
+        "title": "Be careful before you act.",
+        "text": "Verify the sender through an official channel before replying or opening links."
+      }
+    },
+    "explanation": {
+      "eyebrow": "Explanation",
+      "title": "Why this message was flagged",
+      "titleSafe": "Why this message looks safe",
+      "count_one": "{{count}} indicator contributed to this assessment.",
+      "count_other": "{{count}} indicators contributed to this assessment.",
+      "none": "No suspicious indicators were found. This is not a guarantee that the message is safe."
+    },
+    "signal": {
+      "high": "Strong signal",
+      "medium": "Supporting signal",
+      "low": "Weak signal"
+    },
+    "summary": {
+      "title": "Analysis summary",
+      "source": "Source",
+      "language": "Language",
+      "time": "Processing time",
+      "timeValue": "{{value}} seconds",
+      "model": "Model"
+    },
+    "actions": {
+      "title": "Next actions",
+      "another": "Analyze another message",
+      "report": "Report incorrect result",
+      "history": "View in history"
+    },
+    "original": {
+      "eyebrow": "Original content",
+      "title": "Message preview",
+      "retention": "Retention disabled",
+      "notStored": "Only a short preview is kept in history. The full text is shown only right after the analysis in this tab."
+    },
+    "disclaimer": "This result is an automated assessment and should not be considered an absolute guarantee of safety.",
+    "notFound": "This analysis was not found. It may have been deleted.",
+    "back": "Back to overview"
+  },
+  "feedback": {
+    "title": "Report an incorrect result",
+    "correctLabel": "What is the correct classification?",
+    "comment": "Comment (optional)",
+    "submit": "Send report",
+    "cancel": "Cancel",
+    "close": "Close",
+    "success": "Thank you. Your report was recorded.",
+    "error": "The report could not be sent. Please try again."
+  },
+  "history": {
+    "title": "Analysis History",
+    "subtitle": "Review previous message assessments and their explanations.",
+    "export": "Export",
+    "search": "Search messages…",
+    "searchLabel": "Search messages",
+    "allClassifications": "All classifications",
+    "allSources": "All sources",
+    "classificationLabel": "Filter by classification",
+    "sourceLabel": "Filter by source",
+    "dateLabel": "Filter by date",
+    "columns": {
+      "date": "Date",
+      "source": "Source",
+      "message": "Message preview",
+      "classification": "Classification",
+      "confidence": "Confidence",
+      "status": "Status",
+      "open": "Open"
+    },
+    "status": "Complete",
+    "open": "Open result",
+    "showing": "Showing {{from}}–{{to}} of {{total}} analyses",
+    "previous": "Previous",
+    "next": "Next",
+    "empty": "No analyses yet. Analyzed messages appear here on this device.",
+    "noMatches": "No analyses match the filters.",
+    "clearFilters": "Clear filters",
+    "hint": "History is stored only in this browser. Full message text is not saved."
+  },
+  "sources": {
+    "title": "Connected Sources",
+    "subtitle": "Choose how messages are submitted for analysis.",
+    "planned": "Planned",
+    "sms": {
+      "title": "SMS companion application",
+      "text": "A limited companion application may submit incoming SMS messages after explicit user permission."
+    },
+    "telegram": {
+      "title": "Telegram bot",
+      "text": "Send or forward a message to the bot for analysis. Only submitted messages are processed."
+    },
+    "plannedIntegration": "Planned integration",
+    "notAvailable": "Not currently available",
+    "viewContract": "View integration contract",
+    "permissionTitle": "Your permission matters",
+    "permissionText": "FraudGuard does not read private chats in the background. Only messages explicitly sent or permitted by the user are analyzed.",
+    "warnings": {
+      "title": "Automatic high-risk warnings",
+      "text": "Show a warning in the web dashboard when a high-risk message is detected.",
+      "preview": "Preview warning"
+    },
+    "activity": {
+      "title": "Recent source activity",
+      "subtitle": "Latest submissions from connected integrations.",
+      "empty": "No messages from connected sources yet.",
+      "received": "Message received from {{source}}",
+      "view": "View result"
+    },
+    "previewTitle": "Warning preview",
+    "previewNote": "Example of the warning shown for a high-risk message. Values are illustrative."
+  },
+  "api": {
+    "title": "API Documentation",
+    "subtitle": "Integrate FraudGuard message analysis into approved services.",
+    "version": "API v1",
+    "previewTitle": "Developer preview",
+    "previewText": "This API is shown for diploma prototype evaluation. Authentication and production access controls are planned.",
+    "endpoints": "Endpoints",
+    "endpointsSubtitle": "Core operations available in API v1.",
+    "planned": "Planned",
+    "headers": "Headers",
+    "required": "Required",
+    "optional": "Optional",
+    "request": "Request",
+    "response": "Response · 200 OK",
+    "copy": "Copy",
+    "copied": "Copied",
+    "success": "Success",
+    "ep": {
+      "analyze": {
+        "eyebrow": "Analyze a message",
+        "summary": "Analyze a manually submitted message.",
+        "description": "Submit UTF-8 message content for classification. The service returns a risk level, confidence, explanation indicators and a safety warning."
+      },
+      "ingest": {
+        "eyebrow": "Ingest an external message",
+        "summary": "Receive a normalized message from an external source.",
+        "description": "Used by the SMS companion application and the Telegram bot. Sending the same source and message_id again returns the existing analysis."
+      },
+      "analyses": {
+        "eyebrow": "List analyses",
+        "summary": "Retrieve analysis history.",
+        "description": "Returns the latest analyses for the authenticated user. Full message text is not included."
+      },
+      "feedback": {
+        "eyebrow": "Report an incorrect result",
+        "summary": "Send a corrected label for an analysis.",
+        "description": "Stores the user's correction for later model evaluation and re-training."
+      }
+    }
+  },
+  "settings": {
+    "title": "Settings & Privacy",
+    "subtitle": "Manage your profile, preferences, and data controls.",
+    "sections": "Settings sections",
+    "profile": {
+      "title": "Profile",
+      "subtitle": "Your account information.",
+      "name": "Full name",
+      "email": "Email address",
+      "type": "Account type",
+      "save": "Save changes",
+      "saved": "Changes saved.",
+      "invalidEmail": "Enter a valid email address.",
+      "localNote": "Stored only in this browser until user accounts are implemented."
+    },
+    "notifications": {
+      "title": "Notifications",
+      "subtitle": "Choose the alerts you receive.",
+      "highRisk": "High-risk warnings",
+      "highRiskText": "Alert me when a high-risk message is detected.",
+      "browser": "Browser notifications",
+      "browserText": "Allow FraudGuard to show browser alerts.",
+      "browserBlocked": "Browser notifications are blocked or not supported in this browser.",
+      "telegram": "Telegram notifications",
+      "telegramText": "Send warnings through the connected Telegram bot."
+    },
+    "privacy": {
+      "title": "Privacy",
+      "subtitle": "Control how analysis data is retained.",
+      "retention": "Message retention",
+      "retentionText": "Full private message bodies are not stored by default.",
+      "disabled": "Disabled",
+      "sources": "Connected sources",
+      "sourcesText": "Review and manage services permitted to submit messages.",
+      "manage": "Manage sources",
+      "deleteTitle": "Delete analysis metadata",
+      "deleteText": "Permanently remove all saved analysis records from this browser.",
+      "delete": "Delete metadata",
+      "confirmTitle": "Delete all analysis metadata?",
+      "confirmText": "History, notifications and stored previews will be removed from this browser. This cannot be undone.",
+      "confirm": "Delete",
+      "deleted": "All analysis metadata was deleted."
+    },
+    "language": {
+      "title": "Language",
+      "subtitle": "Choose your preferred interface language."
+    }
+  },
+  "common": {
+    "close": "Close",
+    "cancel": "Cancel"
+  },
+  "notFound": {
+    "heading": "Page not found",
+    "back": "Go to overview"
+  }
+}
