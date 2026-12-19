@@ -39,7 +39,7 @@ The platform is designed to serve a broad spectrum of users with varying degrees
 ---
 
 ## Aim
-The primary aim of this diploma project is to design, develop, and deploy an intelligent web platform that harnesses machine learning methods to automatically parse, analyze, and detect fraudulent text messages, providing users with an explainable, accurate, and actionable evaluation of message safety. The web platform is the core system. It exposes an extensible ingestion API for a companion SMS application and a Telegram bot; implementation of one or both adapters is planned subject to platform access and project time, while the core web workflow remains independently usable.
+The primary aim of this diploma project is to design, develop, and deploy an intelligent web platform that harnesses machine learning methods to automatically parse, analyze, and detect fraudulent text messages, providing users with an explainable, accurate, and actionable evaluation of message safety. The web platform is the core system. It exposes an ingestion API used by two adapters developed in this project, a Telegram bot and an Android SMS app; the core web workflow remains independently usable.
 
 ---
 
@@ -53,7 +53,7 @@ To fulfill the stated aim, the project encompasses the following academic and te
 6. **Microservice / ML Model Integration:** Establish low-latency communication mechanisms between the Go backend service and the Python-based machine learning inference engine.
 7. **Cloud Infrastructure Deployment:** Configure automated Continuous Integration and Continuous Deployment (CI/CD) pipelines and deploy backend and frontend services onto scalable cloud infrastructure (Render / Railway and Vercel).
 8. **Empirical Evaluation and Validation:** Systematically evaluate system efficacy using standard statistical metrics ($Precision$, $Recall$, $F_1\text{-score}$, $ROC\text{-AUC}$) alongside usability assessments.
-9. **Channel Integration Design:** Define a common message-ingestion contract and prepare prototype integration paths for an SMS application and a Telegram bot, including automatic risk warnings.
+9. **Channel Integration Design:** Define a common message-ingestion contract and implement two adapters, a Telegram bot and an Android SMS app, including automatic risk warnings.
 
 ---
 
@@ -62,7 +62,7 @@ The key deliverables and outcomes expected upon project completion include:
 - **Trained Machine Learning Model:** A robust text classification pipeline capable of estimating the fraud probability of a message and mapping it to safe, suspicious, or fraudulent risk levels, with a target macro $F_1\text{-score} \ge 0.85$ on the test split.
 - **Production-Ready RESTful API:** A performant Go backend exposing well-documented endpoints for message analysis, external message ingestion, analysis history, and administrative analytics.
 - **Responsive Web Application:** An accessible, user-friendly client application providing detailed risk breakdowns, confidence scores, and visual threat explanations.
-- **Integration-Ready Ingestion API:** A documented contract for web submissions and external SMS or Telegram adapters. At least one adapter may be delivered as a working prototype if platform constraints permit.
+- **Ingestion API with two adapters:** A documented contract for external channels, used by a Telegram bot and an Android SMS app (prototype).
 - **Prevention Workflow:** Risk-based warnings and safety recommendations; the system does not silently delete or block messages.
 - **Cloud-Deployed System:** A fully operational, globally accessible platform hosted on resilient cloud environments with automated build and deployment pipelines.
 - **Comprehensive Academic & Technical Documentation:** Rigorous documentation including the complete diploma thesis, architectural blueprints, dataset characterization, and benchmarking results.
@@ -82,7 +82,7 @@ The key deliverables and outcomes expected upon project completion include:
 ### Out of Scope
 - **Non-Text Multimodal Artifacts:** Analysis of attached image files, OCR-based poster parsing, audio transcripts, or embedded video streams.
 - **Real-Time Stream Interception:** Continuous background packet sniffing or live socket tapping into telecommunications carrier channels.
-- **Full-Scale Mobile Product:** A production mobile security suite with broad device support is outside the current release. A limited SMS companion prototype may be used as an integration client.
+- **Full-Scale Mobile Product:** A production mobile security suite, an iOS app and a Google Play release are outside the current release. The Android SMS app is a prototype client of the ingestion API.
 - **Telecom-Level Integration:** Direct access to operator SMS gateways, carrier infrastructure, or hidden interception is outside the project.
 - **Unauthorized Private-Chat Monitoring:** The Telegram bot only processes messages explicitly sent or forwarded by the user; it does not read private chats in the background.
 

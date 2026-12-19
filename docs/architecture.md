@@ -82,7 +82,7 @@ Source: [`diagrams/source/use-case.md`](../diagrams/source/use-case.md).
 | **UC-02** | **View Result with Explanation** | End User | UC-01 completed successfully. | Interface renders classification verdict (Safe / Suspicious / Fraudulent), risk percentage, and highlighted indicator keywords. | User understands threat level and actionable reasoning behind verdict. |
 | **UC-03** | **View Analysis History** | End User, Administrator | Authenticated session or local session identifier. | User navigates to History tab; platform displays paginated list of past queries with timestamps, snippets, and verdicts. | User inspects details or deletes past records. |
 | **UC-04** | **Provide Feedback on Classification (Could)** | End User, Administrator | Existing analysis record present on screen. | User indicates agreement or disagreement (e.g., "False Positive"), optionally providing comments. | Feedback persisted in `feedback` table for offline retraining corpora curation. |
-| **UC-05** | **Access API Documentation** | Administrator / Analyst | Web browser available. | User navigates to `/api/docs` or `/swagger/index.html`; system renders interactive OpenAPI documentation. | Caller inspects schema definitions and tests endpoints interactively. |
+| **UC-05** | **Access API Documentation** | Integrator | Web browser available. | User opens the API documentation page (`/api-docs` in the web app), generated from the OpenAPI specification. | Caller inspects schema definitions and tests endpoints interactively. |
 | **UC-06** | **Ingest Message from a Channel** | Telegram bot adapter, Android SMS app | Adapter has a valid API key; the user forwarded the message or allowed SMS access. | Adapter submits a normalized payload; the backend validates its source and starts the standard analysis pipeline. | The message receives a source-aware analysis record. |
 | **UC-07** | **Receive High-Risk Warning** | End User | Analysis completes with a high-risk decision. | The platform displays risk, reasons, and safety advice; an available adapter may return the warning through its channel. | User is warned before opening a link or sharing sensitive data. |
 | **UC-08** | **View Analytics Dashboard (Could)** | Administrator | Administrator is logged in. | Administrator opens the dashboard and sees the number of analyses, share of each risk class and recent trend. | Administrator sees how the platform is used and how the model behaves. |
@@ -99,7 +99,7 @@ The system is decomposed into four discrete functional domains: the Client Prese
 - **`MessageInput` Component:** Interactive input area featuring real-time character counters, text sanitization, validation feedback, and preset demo templates for quick testing.
 - **`ResultDisplay` Component:** High-visibility threat dashboard rendering categorical outcome badges (`Safe`, `Suspicious`, `Fraudulent`), numerical confidence percentages, and token-level visual highlights representing high-risk words or phrases.
 - **`HistoryList` Component:** Chronological audit component displaying past message submissions, categorization tags, and timestamp metadata with client-side filtering and search capabilities.
-- **`APIClient` Service:** Centralized Axios / Fetch HTTP client configured with base URL management, timeout handling, JSON serialization, and unified HTTP error dispatching.
+- **`APIClient` Service:** Centralized Fetch-based HTTP client configured with base URL management, timeout handling, JSON serialization, and unified HTTP error dispatching.
 
 ### 4.2 Backend API (Go)
 - **`HTTP Router (Gin)`:** High-performance HTTP multiplexer responsible for route registration, parameter binding, CORS configuration, and request logging.
@@ -107,15 +107,15 @@ The system is decomposed into four discrete functional domains: the Client Prese
 - **`API Key Check`:** Validates the API key of the Telegram bot adapter and the Android SMS app on the ingestion endpoint. Web analysis needs no account in the MVP; JWT authentication is added only together with user accounts (FR-6, Could).
 - **`ML Client`:** Dedicated internal HTTP client responsible for communicating with the Python ML microservice, featuring automated timeouts, connection pooling, and circuit breaker policies.
 - **`Database Repository`:** Data abstraction layer implementing repository patterns for PostgreSQL queries using parameterized SQL or ORM constructs to prevent SQL injection.
-- **`Rate Limiter`:** Memory-efficient token-bucket middleware (or Redis-backed sliding window) preventing volumetric request abuse and denial-of-service threats.
+- **`Rate Limiter`:** In-memory token-bucket middleware (100 requests per minute per IP, NFR-4) preventing volumetric request abuse and denial-of-service threats.
 - **`Message Ingestion API`:** Protected endpoint accepting normalized payloads from the Android SMS app and the Telegram bot adapter; `(source, message_id)` makes repeated deliveries idempotent.
 - **`Risk Policy`:** Maps the fraud probability to Safe / Suspicious / Fraudulent with the thresholds of the current model version and builds the warning, without deleting or blocking the original message.
 
 ### 4.3 ML Service (Python)
-- **`REST API (FastAPI)`:** Lightweight, asynchronous web framework exposing RESTful endpoints (`POST /predict`, `GET /health`). The prediction response already contains the explanation indicators.
+- **`REST API (FastAPI)`:** Lightweight, asynchronous web framework exposing RESTful endpoints (`POST /predict`, `GET /healthz`). The prediction response contains the fraud probability, the explanation indicators and the model version.
 - **`Text Preprocessor`:** Deterministic NLP cleaning module executing unicode normalization, lowercasing, URL/email token replacement (`<URL>`, `<EMAIL>`), punctuation stripping, and whitespace standardization.
 - **`Feature Extractor`:** Transformation layer converting cleaned text tokens into mathematical feature matrices using pretrained **TF-IDF vectorizers** (unigrams + bigrams) or dense contextual word representations.
-- **`Classifier`:** Supervised learning classification model (e.g., optimized Logistic Regression, Support Vector Machine, or LightGBM) calculating probability distributions across target fraud classes.
+- **`Classifier`:** Binary classifier on TF-IDF features that returns the fraud probability; candidates are Logistic Regression, linear SVM and Random Forest, compared with the keyword-rule and Naive Bayes baselines (see `docs/verification-plan.md`).
 - **`Explainer`:** Post-hoc feature attribution engine (utilizing linear coefficient extraction or LIME-inspired token perturbation) computing token-level contribution scores to explain why a message was flagged.
 
 ### 4.4 Database (PostgreSQL)
@@ -175,7 +175,7 @@ The chosen technology stack balances performance, developer velocity, type safet
 | **Frontend Framework** | **React** | 18.x | Component-driven UI development, virtual DOM rendering, and mature ecosystem for responsive SPAs. |
 | **Frontend Language** | **TypeScript** | 5.x | Static typing for payload contracts, component props, and compile-time defect reduction. |
 | **Styling & Icons** | **Tailwind CSS / Lucide** | Latest | Utility-first, responsive CSS design ensuring high visual consistency and dark/light mode support. |
-| **Client HTTP** | **Axios / Fetch** | Standard | Promise-based asynchronous HTTP client with unified request/response interceptors. |
+| **Client HTTP** | **Fetch API** | Standard | Promise-based asynchronous HTTP client with unified request/response interceptors. |
 | **Backend Language** | **Go (Golang)** | 1.21+ | High-performance compiled language with minimal memory consumption and native lightweight concurrency. |
 | **Backend Web Engine** | **Gin Web Framework** | 1.9+ | High-speed HTTP router and middleware engine featuring radix-tree routing and minimal allocations. |
 | **Database ORM / Driver**| **pgx / GORM** | Latest | Robust PostgreSQL driver and query builder supporting connection pooling and prepared statements. |

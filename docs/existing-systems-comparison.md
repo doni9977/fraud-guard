@@ -290,14 +290,14 @@ The proposed platform addresses these gaps within the scope defined in the proje
 +-------------------------------------------------------------------------------+
 |  1. Input                                                                     |
 |     - Web form (core MVP)                                                     |
-|     - Ingestion API for the Telegram bot and the SMS application (planned)    |
+|     - Ingestion API for the Telegram bot and the Android SMS app              |
 +-------------------------------------------------------------------------------+
                                       │
                                       ▼
 +-------------------------------------------------------------------------------+
 |  2. ML service (Python, FastAPI)                                              |
 |     - Text normalisation (URLs, emails, phone numbers)                        |
-|     - TF-IDF features + classical classifier (Logistic Regression baseline)   |
+|     - TF-IDF features + linear classifier (candidate: Logistic Regression)    |
 |     - Rule-based indicators: urgency, links, money and code requests          |
 +-------------------------------------------------------------------------------+
                                       │

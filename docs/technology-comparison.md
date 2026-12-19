@@ -30,7 +30,7 @@ Each technical decision is evaluated against multi-dimensional criteria derived 
 | **6. Backend Hosting** | Render, Railway, AWS EC2 | **Render** | Generous free tier for containerized services and managed PostgreSQL, native GitOps CI/CD integration, automated SSL, and zero server maintenance overhead. |
 | **7. Frontend Hosting** | Vercel, Netlify, Cloudflare Pages | **Vercel** | Specialized optimization for React/Vite builds, instantaneous preview deployments on pull requests, edge CDN delivery, and zero-configuration setups. |
 | **8. Component Interaction** | REST (HTTP/JSON), gRPC (Protobuf), Message Broker (RabbitMQ) | **RESTful HTTP / JSON** | Decoupled microservice contract between Go backend and Python ML engine, universal debugging capability, and low architectural complexity for Phase 1. |
-| **9. Channel Integration** | Direct telecom integration, SMS companion adapter, Telegram Bot API | **Normalized REST ingestion API** | Keeps the web platform independent from channel-specific restrictions while allowing a limited SMS or Telegram prototype and a deterministic test adapter. |
+| **9. Channel Integration** | Direct telecom integration, per-channel endpoints, one normalized REST ingestion API | **Normalized REST ingestion API** | Keeps the web platform independent from channel-specific restrictions; the Telegram bot and the Android SMS app use the same contract, and a deterministic test adapter is used in CI. |
 
 ---
 
@@ -313,6 +313,6 @@ The selected technologies coalesce into a coherent, decoupled, and resilient thr
 3. **Persistence Tier:** Structured records and flexible model output artifacts are persisted in a managed **PostgreSQL** instance with full ACID guarantees.
 4. **Inference Tier:** When a message requires evaluation, the Go gateway dispatches an internal REST request to the **Python inference service**, which executes the **scikit-learn** pipeline (TF-IDF vectorization and classifier scoring), returning risk ratings and explainability tokens in milliseconds.
 
-5. **Channel Integration Tier:** A normalized REST ingestion endpoint accepts messages from the planned SMS companion application, Telegram bot, or local test adapter. The web interface remains independent and is the guaranteed MVP path.
+5. **Channel Integration Tier:** A normalized REST ingestion endpoint accepts messages from the Android SMS app and the Telegram bot; a local test adapter is used in automated tests. The web interface remains independent and is the guaranteed MVP path.
 
-This technology stack satisfies the core functional requirements, leaves a controlled extension path for SMS and Telegram integrations, adheres to university pre-defense quality standards, eliminates unnecessary operational expenses, and aligns directly with the established competencies of the development team.
+This technology stack satisfies the core functional requirements, connects the Telegram bot and the Android SMS app through one ingestion API, adheres to university pre-defense quality standards, eliminates unnecessary operational expenses, and aligns directly with the established competencies of the development team.

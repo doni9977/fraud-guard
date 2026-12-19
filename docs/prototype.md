@@ -11,7 +11,7 @@ This document describes the user interface design and key user interaction scena
 
 ## 3. Key User Scenarios
 
-The web workflow is the guaranteed core scenario. External integrations are planned extensions: the same result is produced whether a message arrives from the web form, the SMS companion application, or the Telegram bot.
+The web workflow is the guaranteed core scenario. The Telegram bot and the Android SMS app are built on top of it: the same result is produced whether a message arrives from the web form, the SMS app or the Telegram bot.
 
 ### Scenario 1: Analyze a Message
 1. User opens the platform homepage
@@ -31,13 +31,13 @@ The web workflow is the guaranteed core scenario. External integrations are plan
 3. System stores the feedback for future model improvement
 
 ### Scenario 4: Automatic Analysis from a Connected Channel
-1. User explicitly sends or permits a message through the SMS companion application or Telegram bot
+1. User forwards a message to the Telegram bot or allows the Android SMS app to read incoming SMS
 2. The adapter submits the message and source metadata to the platform ingestion API
 3. The platform analyzes the message using the same ML pipeline as web submissions
 4. The platform displays the result in the web dashboard
 5. For a high-risk result, the user receives a warning with reasons and safety advice
 
-If a real adapter cannot be completed because of platform permissions or schedule constraints, the same flow is demonstrated with a test adapter using the documented ingestion contract.
+Automated tests use a test adapter with the same ingestion contract, so the flow can be checked without a phone or a Telegram account.
 
 ## 4. Wireframes
 
@@ -178,17 +178,18 @@ Content-Type: application/json
 ```json
 POST /api/v1/messages/ingest
 Content-Type: application/json
+X-API-Key: <adapter key>
 
 {
   "message_id": "tg-000123",
   "source": "telegram",
-  "text": "Your account will be blocked today. Send the code from SMS.",
+  "message": "Your account will be blocked today. Send the code from SMS.",
   "language": "en",
   "received_at": "2026-10-22T12:00:00Z"
 }
 ```
 
-The response has the same fields as `/api/v1/analyze`. Sending the same `source` and `message_id` again returns the existing analysis instead of creating a new one.
+The response has the same fields as `/api/v1/analyze`. Sending the same `source` and `message_id` again returns the existing analysis with `"duplicate": true` instead of creating a new one. `source` is `telegram` or `sms`.
 
 ### Report an incorrect result (FR-7)
 ```json

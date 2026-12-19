@@ -17,7 +17,9 @@ evaluation.
 ## 2. Method
 
 - **Instrument:** Google Forms questionnaire.
-- **Response file:** `Development of an Intelligent Web-Based Platform for Analysis, Detection, and Prevention of Fraudulent Messages (Ответы).xlsx`
+- **Raw data:** questionnaire (`docs/evidence/survey-questionnaire.pdf`) and anonymised export of all responses with timestamps (`docs/evidence/survey-responses-anonymised.csv`).
+- **Collection dates:** 24 October 2026, 01:00–14:54 (GMT+5).
+- **Recruitment:** convenience sample; the link was sent personally to the authors' acquaintances (fellow students, friends, family), participation was voluntary and anonymous.
 - **Number of responses:** 20.
 - **Question types:** single-choice, multiple-choice, and one optional
   open-text question.

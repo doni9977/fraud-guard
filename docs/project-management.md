@@ -53,7 +53,7 @@ Contributions of Abdikasym Nurbakyt before the change (as recorded in Git and Yo
 | R5 | Team member unavailability | Occurred (30 Oct 2026) | High | Project continues individually; scope reduced to the agreed MVP; detailed documentation kept |
 | R6 | Scope creep | Medium | Medium | Strict adherence to MoSCoW priorities, regular scope reviews with supervisor |
 | R7 | Data privacy concerns with user-submitted messages | Low | High | Implement data retention policy, no permanent storage of message content |
-| R8 | SMS or Telegram platform restrictions | Medium | High | Keep the web MVP independent, define a stable ingestion contract, and use a test adapter if a real channel cannot be completed |
+| R8 | SMS or Telegram platform restrictions | Medium | High | Keep the web MVP independent, define a stable ingestion contract, and keep a test adapter in CI so the flow can be demonstrated if a platform blocks a channel |
 | R9 | False positive warning affects user trust | Medium | High | Show confidence and reasons, provide feedback, and warn without deleting or blocking messages |
 | R10 | Duplicate or delayed external delivery | Medium | Medium | Use message identifiers, idempotency keys, timeouts, and explicit delivery status |
 
@@ -69,7 +69,7 @@ flowchart LR
     H --> F
     F --> I["Deployment"]
     I --> J["Testing"]
-    K["Channel Ingestion Contract"] --> L["SMS/Telegram Adapter Prototype"]
+    K["Channel Ingestion Contract"] --> L["Telegram bot and Android SMS app"]
     L --> F
 ```
 

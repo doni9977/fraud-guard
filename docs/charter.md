@@ -21,7 +21,7 @@ Users receive phishing, smishing and social-engineering messages through SMS, me
 | Course instructor / committee | Assessment of PA1–PA5 and the final defence |
 
 ## 3. Objectives (measurable)
-1. Classify a submitted message as Safe / Suspicious / Fraudulent with macro F1 >= 0.85 on the held-out test split.
+1. The binary fraud model reaches macro F1 >= 0.85 on the held-out test split; its probability is mapped to Safe / Suspicious / Fraudulent.
 2. Outperform the keyword-rule and Naive Bayes + TF-IDF baselines in F1 on the same split.
 3. Explain every result with the indicators actually detected in the message (or state that none were found), traceable to the input text (FR-3).
 4. Return the analysis result in <= 2 s at p95 for 100 concurrent users on the deployed staging environment.

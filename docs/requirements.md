@@ -5,7 +5,7 @@
 ### 1.1 Purpose of the Platform
 The **Intelligent Web Platform for Analysis, Detection, and Prevention of Fraudulent Messages Using Machine Learning Methods** is an academic and applied software engineering project designed to address the increasing threat of digital communication fraud. With phishing, smishing (SMS phishing), and social engineering schemes escalating across instant messengers and electronic mail, individuals and organizations face critical security vulnerabilities. 
 
-The primary purpose of the platform is to provide an accessible, explainable, and high-throughput automated classification system. It accepts text through the web interface and through a normalized ingestion API intended for an SMS companion application and a Telegram bot. The platform evaluates risk levels (Safe, Suspicious, Fraudulent), calculates confidence metrics, visualizes indicators, and provides an actionable warning for high-risk messages. External adapters are an extension of the core web MVP and may be delivered as prototypes subject to platform access and project time.
+The primary purpose of the platform is to provide an accessible, explainable, and high-throughput automated classification system. It accepts text through the web interface and through a normalized ingestion API used by an Android SMS app and a Telegram bot. The platform evaluates risk levels (Safe, Suspicious, Fraudulent), calculates confidence metrics, visualizes indicators, and provides an actionable warning for high-risk messages. Both adapters are developed in this project; the core web MVP does not depend on them.
 
 ### 1.2 Scope of this Document
 This Software Requirements Specification (SRS) defines the complete baseline of functional and non-functional requirements for the platform. It establishes the technical criteria against which the system will be designed, implemented, evaluated, and verified. The scope encompasses:
@@ -41,8 +41,8 @@ The functional requirements define the specific operational behaviors, automated
 | **FR-8** | Dashboard | Overview of aggregated platform analytics and fraud detection telemetry. | **Could** | 1. Administrative or analytical dashboard visualizing total analyses conducted.<br>2. Real-time metric displays: fraud detection percentage rate, average confidence scores, and historical temporal trends. |
 | **FR-9** | Multi-language Input | Accept and classify messages in Russian and Kazakh in addition to the English baseline. | **Could** | 1. Tokenization and feature extraction handle Russian (Cyrillic) and Kazakh (Cyrillic and Latin script variants).<br>2. Precision, recall and F1 are reported separately for each supported language. |
 | **FR-10** | Batch Analysis | Upload and process multiple messages simultaneously via file batching. | **Could** | 1. File uploader supports CSV and plain TXT file formats containing multiple text entries.<br>2. System executes bulk inference and provides downloadable structured reports (CSV/JSON). |
-| **FR-11** | External Message Ingestion | Receive normalized messages from an SMS application or Telegram bot through a protected API contract. | **Should** | 1. `POST /api/v1/messages/ingest` accepts message identifier, message text, source channel, received time, and optional sender metadata.<br>2. The same ML pipeline is used for web and external-channel messages.<br>3. Repeated delivery of the same source and message identifier does not create a second analysis (idempotency). |
-| **FR-12** | Risk Notification | Warn the user when an analyzed message is classified as high risk. | **Should** | 1. Web results display risk level, reasons, and safety advice.<br>2. An implemented adapter can return the warning to its channel.<br>3. The system does not delete or block the original message. |
+| **FR-11** | External Message Ingestion | Receive normalized messages from the Android SMS app and the Telegram bot through a protected API contract. | **Should** | 1. `POST /api/v1/messages/ingest` accepts message identifier, message text, source channel, received time, and optional sender metadata.<br>2. The same ML pipeline is used for web and external-channel messages.<br>3. Repeated delivery of the same source and message identifier does not create a second analysis (idempotency). |
+| **FR-12** | Risk Notification | Warn the user when an analyzed message is classified as high risk. | **Should** | 1. Web results display risk level, reasons, and safety advice.<br>2. The Telegram bot replies with the warning and the Android SMS app shows a phone notification.<br>3. The system does not delete or block the original message. |
 
 ---
 
@@ -90,7 +90,7 @@ The platform requirements are structured according to the industry-standard **Mo
   │    COULD HAVE     │                   │    WON'T HAVE     │
   │ • FR-6: Auth/User │                   │ • Multimodal OCR  │
   │ • FR-7: Feedback  │                   │ • Telecom Sniffer │
-  │ • FR-8: Dashboard │                   │ • Native iOS/Andr │
+  │ • FR-8: Dashboard │                   │ • Full mobile app │
   │ • FR-9: Multiling │                   │ • Hidden Monitoring│
   │ • FR-10: Batch    │                   │                   │
   └───────────────────┘                   └───────────────────┘
@@ -107,7 +107,7 @@ The system cannot be considered minimally viable or defensible as a diploma deli
 Substantial enhancements critical to fulfilling the full academic and practical scope:
 - **FR-4 (Analysis History):** Empowers users to inspect recent evaluations, compare risk assessments, and track suspicious communications over time.
 - **FR-5 (REST API):** Enables third-party integration, external script queries, and programmatic testing with OpenAPI specification and API key enforcement.
-- **FR-11/FR-12 (Channel Extension):** Provides a common ingestion contract and risk-warning workflow for the planned SMS and Telegram adapters. The web MVP works without them; if a real channel cannot be finished, the same flow is shown with a test adapter.
+- **FR-11/FR-12 (Channel Extension):** Provides a common ingestion contract and risk-warning workflow for the Telegram bot and the Android SMS app. The web MVP works without them; a test adapter is used only in automated tests.
 
 ### 4.3 Could Have (Desirable Enhancements)
 Features that expand user experience and system utility if sprint velocity permits:
@@ -120,7 +120,7 @@ Features that expand user experience and system utility if sprint velocity permi
 ### 4.4 Won't Have (Explicit Out-of-Scope Items for Current Release)
 To prevent scope creep and maintain development focus:
 - Binary file, image attachment, or audio stream OCR/parsing.
-- Full-scale native mobile products requiring broad device support and a complete background security suite.
+- Full-scale native mobile products (iOS app, Google Play release, complete background security suite). The Android SMS app is a prototype client of the ingestion API, not a full mobile product.
 - Telecom-level SS7 or carrier-grade network packet interception.
 - Hidden monitoring of private chats or messages without explicit user action and consent.
 
@@ -172,7 +172,7 @@ Task IDs refer to the YouTrack project [DIP](https://fg-diploma.youtrack.cloud/p
 | **FR-8** | backlog | Frontend charts & aggregation API | Aggregation Query Tests |
 | **FR-9** | backlog | Multilingual tokenizer & ML pipeline | Per-language Precision/Recall |
 | **FR-10** | backlog | Batch upload endpoint | Format Validation Tests |
-| **FR-11** | DIP-22, DIP-24 | Go Ingestion API and channel adapters | Adapter Contract and Idempotency Tests |
+| **FR-11** | DIP-22, DIP-24, SMS app task (to be created) | Go Ingestion API, Telegram bot adapter, Android SMS app | Adapter Contract and Idempotency Tests |
 | **FR-12** | DIP-19, DIP-20 | Risk Policy and warning UI | High-Risk Warning Integration Tests |
 | **NFR-1** | DIP-19 | Go Backend & ML Service | Load Testing (`k6`) |
 | **NFR-2** | DIP-17, DIP-23 | Health endpoints, hosting (Render / Vercel) | Uptime Monitoring |
