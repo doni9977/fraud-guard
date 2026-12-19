@@ -9,7 +9,7 @@
 ### 1.1 Team change record
 | Date | Change | Consequence |
 |---|---|---|
-| 30 October 2026 | Abdikasym Nurbakyt Narimanuly left the project team; the project continues as an individual project of Marat Danial Samaluly | All open YouTrack tasks reassigned to Marat Danial; scope reviewed (see `docs/charter.md`, section 4.1); supervisor informed |
+| 30 October 2026 | Abdikasym Nurbakyt Narimanuly left the project team; the project continues as an individual project of Marat Danial Samaluly | All open YouTrack tasks reassigned to Marat Danial; scope reviewed (see `docs/charter.md`, section 4.1); supervisor informed in Microsoft Teams on 11 December 2026 |
 
 Contributions of Abdikasym Nurbakyt before the change (as recorded in Git and YouTrack): participation in literature review and existing-systems research, the relevance survey (merge of PR #11), review of pull requests, and `docs/supervisor-feedback.md` (DIP-12). These parts are credited to him; all later work is done by Marat Danial.
 
