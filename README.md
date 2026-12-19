@@ -134,11 +134,11 @@ The system follows a modular microservice-inspired architecture, separating clie
 
 ## 9. Project Team & Academic Supervision
 
-### Student Developers (Group SE-2406)
-- **Marat Danial** — *Backend Developer & DevOps Engineer*
-  - **Responsibilities**: Go backend architecture, database modeling & optimization, authentication, CI/CD pipelines, and cloud deployment (Render/Railway).
-- **Abdikasym Nurbakyt** — *ML Engineer & Frontend Developer*
-  - **Responsibilities**: Data collection, NLP feature engineering, model training & evaluation (Python), and user interface development (React + TypeScript, Vercel).
+### Student Developer (Group SE-2406)
+- **Marat Danial Samaluly** — *sole developer (individual project)*
+  - **Responsibilities**: all parts of the project — dataset preparation and ML model (Python), Go backend and PostgreSQL, React + TypeScript frontend, CI/CD, deployment, testing and documentation.
+
+> **Team change.** Since 30 October 2026 the project is carried out individually by Marat Danial Samaluly. Abdikasym Nurbakyt Narimanuly took part until then; his earlier contributions are listed in `docs/project-management.md` (Team change record) and remain visible in the Git history.
 
 ### Academic Supervisor
 - **Konstantin Latuta** — *Project Supervisor & Academic Advisor*

@@ -9,8 +9,9 @@
 
 | Name | Role | Core Responsibilities |
 | :--- | :--- | :--- |
-| **Marat Danial Samaluly** | Backend Developer, DevOps Engineer | Server-side architecture & development (Go), database schema design & management, RESTful API architecture, CI/CD pipeline automation, cloud deployment (Render / Railway), system performance & load testing, application security |
-| **Abdikasym Nurbakyt Narimanuly** | ML Engineer, Frontend Developer | Data collection, cleaning & preprocessing, machine learning model training & evaluation (Python / NLP), client-side development (React / TypeScript), UI/UX design, frontend deployment (Vercel) |
+| **Marat Danial Samaluly** | Sole developer (individual project) | Dataset preparation and ML model (Python / NLP), Go backend and PostgreSQL, REST API, React / TypeScript frontend, CI/CD, deployment (Render / Vercel), testing, security and documentation |
+
+> Since 30 October 2026 the project is carried out individually by Marat Danial Samaluly. Abdikasym Nurbakyt Narimanuly took part until then; his earlier contributions are listed in `docs/project-management.md` (Team change record) and remain visible in the Git history.
 
 ---
 

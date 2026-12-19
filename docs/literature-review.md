@@ -1,6 +1,6 @@
 # Literature Review: Intelligent Web Platform for Analysis, Detection, and Prevention of Fraudulent Messages Using Machine Learning Methods
 
-**Author / Candidate:** Danial Marat (Backend & DevOps), Nurbakyt Abdikasym (ML & Frontend)  
+**Author / Candidate:** Marat Danial Samaluly (individual project since 30 October 2026; the first version was prepared together with Abdikasym Nurbakyt)  
 **Supervisor:** Konstantin Latuta  
 **Academic Program:** Software Engineering (SE-2406)  
 **Date:** October 2026  
@@ -118,7 +118,7 @@ However, the methodology of Sahingoz et al. contains critical limitations. By fo
 
 ### 2.5. Web Platform Architectures and Engineering for Security Analysis
 
-#### Source 10: Al-Subaiey, A., Al-Thani, M., Alam, N. A., Antora, K. F., Khandakar, A., & Zaman, S. M. A. U. (2024). Novel interpretable and robust web-based AI platform for phishing email detection. *Computers & Electrical Engineering*, 120, 109625.
+#### Source 10: Al-Subaiey, A., Al-Thani, M., Abdullah Alam, N., Antora, K. F., Khandakar, A., & Uz Zaman, S. M. A. (2024). Novel interpretable and robust web-based AI platform for phishing email detection. *Computers & Electrical Engineering*, 120, 109625.
 
 Al-Subaiey and co-authors present an exceptional, recent advancement bridging the divide between theoretical machine learning research and usable security engineering. Recognizing that conventional phishing detection systems operate as inaccessible, opaque command-line scripts or closed proprietary appliances, the authors design, train, and deploy an end-to-end web-based artificial intelligence platform. The platform couples high-performing machine learning classifiers (trained on comprehensive public datasets achieving an F1-score of 0.99) with a full-stack, responsive web application and Explainable AI (XAI) capabilities.
 
@@ -256,7 +256,7 @@ A critical synthesis of the reviewed literature reveals four profound gaps that 
 
 ### Gap 1: The Disconnect Between Standalone Machine Learning Models and Deployable Web Platforms
 The overwhelming majority of published research (e.g., Alhogail & Alsabih, 2021; Ghourabi et al., 2020; Sahingoz et al., 2019) focuses entirely on isolated model development, algorithmic parameter tuning, and maximizing offline accuracy metrics in Jupyter notebooks. These studies treat machine learning classification as an end in itself, largely ignoring the severe software engineering challenges required to operationalize models into responsive, reliable, and accessible systems. Real-world users cannot interact with raw Python scripts or serialized pickle files. Conversely, commercial security gateways are frequently closed, proprietary appliances integrated into enterprise email servers, offering no lightweight, cross-platform portal where regular citizens or analysts can verify a suspicious SMS or Telegram message.
-*Project Resolution:* The diploma project bridges this chasm by delivering an end-to-end, production-ready web platform. As detailed in the project justification, Danial Marat engineers a scalable, containerized backend utilizing FastAPI, RESTful API conventions, and secure DevOps pipelines, seamlessly integrating with Nurbakyt Abdikasym's responsive React and TypeScript frontend, creating an intuitive public-facing security analysis tool.
+*Project Resolution:* The diploma project bridges this chasm by delivering an end-to-end, production-ready web platform. It combines a Go REST backend, a Python (FastAPI) ML inference service and a responsive React and TypeScript frontend, deployed through CI/CD pipelines, creating an accessible public-facing message analysis tool.
 
 ### Gap 2: The Black-Box Classification Problem and the Absence of Active User Prevention
 Existing security systems are almost universally reactive and opaque. Classifiers output a binary probability score (e.g., "96% Spam" or "Malicious"), providing zero transparency regarding *why* the message was flagged. As demonstrated by Heartfield & Loukas (2016) and Hadnagy (2018), social engineering exploits psychological vulnerabilities (urgency, fear, simulated authority). Pure binary alerts fail to foster user comprehension; users frequently disregard generic warnings because they do not understand the underlying threat. While Al-Subaiey et al. (2024) introduced XAI to email detection, practical explainability mechanisms remain virtually absent from web-based multi-channel message scanners.  
@@ -276,7 +276,7 @@ Advanced deep learning frameworks—such as heavy Graph Convolutional Networks (
 
 This literature review has critically examined nineteen scientific and foundational publications addressing the technological, mathematical, and architectural dimensions of automated fraudulent message detection. The review substantiates that while advanced deep learning and natural language processing models (particularly hybrid sequence models and transformer encoders) provide superior detection accuracy compared to legacy heuristic rules, their practical utility depends entirely on overcoming systemic challenges in latency, adversarial robustness, interpretability, and web software engineering.
 
-By systematically synthesizing these insights, the diploma project—undertaken by Danial Marat and Nurbakyt Abdikasym under the supervision of Konstantin Latuta—is positioned to make a meaningful engineering contribution. The proposed intelligent web platform harmonizes robust machine learning classification with modern cloud architecture, Explainable AI, and interactive user prevention mechanics, delivering a comprehensive, scalable defense against the escalating threat of digital communication fraud.
+By systematically synthesizing these insights, the diploma project—undertaken by Marat Danial Samaluly under the supervision of Konstantin Latuta—is positioned to make a meaningful engineering contribution. The proposed intelligent web platform harmonizes robust machine learning classification with modern cloud architecture, Explainable AI, and interactive user prevention mechanics, delivering a comprehensive, scalable defense against the escalating threat of digital communication fraud.
 
 ---
 
@@ -284,7 +284,7 @@ By systematically synthesizing these insights, the diploma project—undertaken 
 
 1. Alhogail, A., & Alsabih, A. (2021). Applying machine learning and natural language processing to detect phishing email. *Computers & Security*, 110, 102414. https://doi.org/10.1016/j.cose.2021.102414
 2. Almeida, T. A., Gómez Hidalgo, J. M., & Yamakami, A. (2011). Contributions to the study of SMS spam filtering: new collection and results. In *Proceedings of the 11th ACM Symposium on Document Engineering (DocEng '11)* (pp. 259–262). ACM. https://doi.org/10.1145/2034691.2034742
-3. Al-Subaiey, A., Al-Thani, M., Alam, N. A., Antora, K. F., Khandakar, A., & Zaman, S. M. A. U. (2024). Novel interpretable and robust web-based AI platform for phishing email detection. *Computers and Electrical Engineering*, 120, 109625. https://doi.org/10.1016/j.compeleceng.2024.109625
+3. Al-Subaiey, A., Al-Thani, M., Abdullah Alam, N., Antora, K. F., Khandakar, A., & Uz Zaman, S. M. A. (2024). Novel interpretable and robust web-based AI platform for phishing email detection. *Computers and Electrical Engineering*, 120, 109625. https://doi.org/10.1016/j.compeleceng.2024.109625
 4. Anti-Phishing Working Group. (2026). *Phishing Activity Trends Report, 4th Quarter 2025*. https://docs.apwg.org/reports/apwg_trends_report_q4_2025.pdf
 5. Bass, L., Clements, P., & Kazman, R. (2021). *Software Architecture in Practice* (4th ed.). Addison-Wesley.
 6. Devlin, J., Chang, M.-W., Lee, K., & Toutanova, K. (2019). BERT: Pre-training of deep bidirectional transformers for language understanding. In *Proceedings of the 2019 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL-HLT 2019)* (pp. 4171–4186). Association for Computational Linguistics. https://doi.org/10.18653/v1/N19-1423

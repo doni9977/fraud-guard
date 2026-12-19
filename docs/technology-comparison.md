@@ -3,9 +3,7 @@
 ## Project Details
 - **Project Title:** Intelligent Web Platform for Analysis, Detection, and Prevention of Fraudulent Messages Using Machine Learning Methods
 - **Educational Program:** Software Engineering (SE-2406), School of Software Engineering
-- **Team Members:**
-  - **Marat Danial Samaluly** — Backend Developer, DevOps Engineer
-  - **Abdikasym Nurbakyt Narimanuly** — ML Engineer, Frontend Developer
+- **Author:** Marat Danial Samaluly — sole developer (individual project since 30 October 2026; earlier a two-person team with Abdikasym Nurbakyt Narimanuly)
 - **Academic Supervisor:** Konstantin Latuta
 - **Document Version:** 1.0 (Pre-defense 1, October 2026)
 - **Status:** Draft, to be reviewed with the supervisor
@@ -160,7 +158,7 @@ In accordance with rigorous academic methodology, establishing a reproducible, h
 This decision is motivated by three compelling engineering factors:
 1. **Explainability and User Education:** The primary objective of the platform is not merely binary classification, but fraud prevention. Linear models combined with TF-IDF provide direct mathematical interpretability: top feature weights directly indicate the exact unigrams and bigrams (e.g., *"account suspended"*, *"verify immediately"*, *"wire transfer"*) that contributed to the malicious classification score, enabling the frontend to highlight hazardous phrases directly for the user.
 2. **Zero-Latency CPU Serving:** The inference process executes in under 5 milliseconds on a single vCPU, eliminating latency bottlenecks and avoiding the high costs of cloud GPU provisioning.
-3. **Empirical Baseline Validation:** If time allows after the baseline is finished, Nurbakyt Abdikasym may fine-tune a pre-trained DistilBERT model as a comparison. It would replace the baseline only if it gives a clear F1 improvement on the same test split and fits into the container memory limits.
+3. **Empirical Baseline Validation:** If time allows after the baseline is finished, a pre-trained DistilBERT model may be fine-tuned as a comparison. It would replace the baseline only if it gives a clear F1 improvement on the same test split and fits into the container memory limits.
 
 ---
 
@@ -184,7 +182,7 @@ The user-facing client interface is the critical touchpoint through which users 
 | **Learning Curve & Agility** | **Low to Moderate**; straightforward component composition | **Low**; gentle ramp-up and clear documentation | **High**; steep learning curve (RxJS streams, zones, decorators) |
 | **Community & Industry Adoption** | **Global Leader** (#1 in Web Developer surveys) | Strong open-source following | Heavy adoption in traditional enterprise banking |
 | **State Management Flexibility** | Unopinionated (Zustand, Redux Toolkit, React Query) | Pinia (official and elegant) | NgRx / RxJS (powerful but verbose) |
-| **Team Familiarity** | **High** (Core competence of Nurbakyt Abdikasym) | Low to Moderate | Low |
+| **Team Familiarity** | **High** (frontend already built in React by the author) | Low to Moderate | Low |
 
 ### 5.4 Justification
 **Selected Alternative: React with TypeScript.**
