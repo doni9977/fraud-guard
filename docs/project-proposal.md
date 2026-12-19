@@ -57,6 +57,17 @@ To fulfill the stated aim, the project encompasses the following academic and te
 
 ---
 
+## Research Questions
+The project has a research component: the ML model and its explanations are evaluated against the following questions. Metrics and procedure are in `docs/verification-plan.md` (section 1.1).
+
+| ID | Research question | Hypothesis | Metric and decision rule |
+|---|---|---|---|
+| RQ1 | Can an explainable model (TF-IDF features + linear classifier) detect fraudulent SMS reliably enough for end users? | The selected model reaches macro F1 ≥ 0.85 with a false positive rate ≤ 5% and outperforms both baselines (keyword rules, Naive Bayes + TF-IDF). | Macro F1, precision, recall and FPR on the held-out test split, with 95% bootstrap confidence intervals; the model "outperforms" a baseline only if the F1 difference is positive and its interval does not include 0. |
+| RQ2 | How well does the model generalise to fraud messages from an independent source? | Recall on the external Smishtank set (D3) is lower than on the test split, but not by more than 10 percentage points. | Recall on D3 compared with recall on the test split; error analysis of missed messages. |
+| RQ3 | Do the explanation indicators help users understand why a message was flagged? | At least 4 of 5 usability-test participants correctly state the main reason for a Fraudulent result using only the indicators shown. | Share of participants giving the correct reason in task 2 of the usability test (section 4.1). |
+
+---
+
 ## Expected Outcomes
 The key deliverables and outcomes expected upon project completion include:
 - **Trained Machine Learning Model:** A robust text classification pipeline capable of estimating the fraud probability of a message and mapping it to safe, suspicious, or fraudulent risk levels, with a target macro $F_1\text{-score} \ge 0.85$ on the test split.

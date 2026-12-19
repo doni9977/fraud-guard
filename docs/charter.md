@@ -28,6 +28,13 @@ Users receive phishing, smishing and social-engineering messages through SMS, me
 5. Provide a documented REST API (`/api/v1/analyze`, `/api/v1/messages/ingest`, `/api/v1/analyses`) and connect two channel adapters: a Telegram bot and an Android SMS app.
 6. Deploy backend, ML service and frontend with a CI pipeline running linting and tests on every pull request.
 
+### 3.1 Research questions
+- **RQ1:** Does an explainable TF-IDF + linear classifier reach macro F1 ≥ 0.85 (FPR ≤ 5%) and outperform the keyword-rule and Naive Bayes baselines?
+- **RQ2:** How much does recall drop on an independent smishing set (Smishtank)?
+- **RQ3:** Do the indicators let at least 4 of 5 test users state why a message was flagged?
+
+Details: `verification-plan.md`, section 1.1.
+
 ## 4. Scope
 **In scope:** text message analysis via the web interface; three risk levels with confidence and explanation; analysis history; REST API; ingestion API with a Telegram bot adapter and an Android SMS app; risk warnings (no deletion or blocking).
 **Out of scope:** images, audio, video, attachments; telecom-level interception or hidden monitoring; iOS app and Google Play release; browser extension; automatic blocking.
