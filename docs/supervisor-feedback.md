@@ -7,6 +7,8 @@
 
 Prepared by the team at the instructor's request. To be confirmed by the supervisor (Konstantin Latuta).
 
+> **Status (19 December 2026): not confirmed.** The committee noted that this record was prepared by the students. A review has been requested from the supervisor; he is currently unavailable and will review the materials and give his confirmation and feedback when available. His own comments will then be added to this file with the date, and the original record above will be kept unchanged for traceability.
+
 ## 1. Reviewed Materials
 
 The following project materials were reviewed:
