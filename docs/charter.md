@@ -25,17 +25,17 @@ Users receive phishing, smishing and social-engineering messages through SMS, me
 2. Outperform the keyword-rule and Naive Bayes + TF-IDF baselines in F1 on the same split.
 3. Explain every result with the indicators actually detected in the message (or state that none were found), traceable to the input text (FR-3).
 4. Return the analysis result in <= 2 s at p95 for 100 concurrent users on the deployed staging environment.
-5. Provide a documented REST API (`/api/v1/analyze`, `/api/v1/messages/ingest`).
+5. Provide a documented REST API (`/api/v1/analyze`, `/api/v1/messages/ingest`, `/api/v1/analyses`) and connect two channel adapters: a Telegram bot and an Android SMS app.
 6. Deploy backend, ML service and frontend with a CI pipeline running linting and tests on every pull request.
 
 ## 4. Scope
-**In scope:** text message analysis via the web interface; three risk levels with confidence and explanation; analysis history; REST API; normalized ingestion contract for SMS / Telegram adapters (one adapter or a documented test adapter); risk warnings (no deletion or blocking).
-**Out of scope:** images, audio, video, attachments; telecom-level interception or hidden monitoring; full mobile product; browser extension; automatic blocking.
+**In scope:** text message analysis via the web interface; three risk levels with confidence and explanation; analysis history; REST API; ingestion API with a Telegram bot adapter and an Android SMS app; risk warnings (no deletion or blocking).
+**Out of scope:** images, audio, video, attachments; telecom-level interception or hidden monitoring; iOS app and Google Play release; browser extension; automatic blocking.
 
-### 4.1 Scope adjustment after the team change (proposed, to be agreed with the supervisor)
+### 4.1 Scope after the team change (to be agreed with the supervisor)
 The project was planned for two developers. To keep it feasible for one developer:
-- **Kept:** Must FR-1, FR-2, FR-3; Should FR-4 (history), FR-5 (public API), FR-12 (risk warning); all success criteria in section 6.
-- **Reduced:** FR-11 — one Telegram bot adapter *or* a documented test adapter; the SMS companion application is moved out of scope.
+- **Kept:** Must FR-1, FR-2, FR-3; Should FR-4 (history), FR-5 (public API), FR-11 (ingestion), FR-12 (risk warning); all success criteria in section 6.
+- **Channels:** both adapters are kept: a Telegram bot adapter and an Android SMS app (prototype, installed from an APK). The web flow is the guaranteed MVP and does not depend on them.
 - **Deferred (only if time remains):** Could FR-6 (accounts), FR-7 (feedback), FR-8 (dashboard), FR-9 (Russian/Kazakh), FR-10 (batch upload); DistilBERT comparison.
 
 ## 5. Agreed MVP

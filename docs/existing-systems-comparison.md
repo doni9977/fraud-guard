@@ -219,7 +219,7 @@ The matrix summarises the assessment of the five existing systems. The last colu
 | **9. User-Friendly Web Interface** | Partial | No | Partial | Yes | No | Yes |
 | **10. Support for Multiple Message Types** | No | Partial | Partial | Yes | Partial | Partial |
 
-For the proposed solution, values are targets, not results. C4 is "No (deferred)" because Russian/Kazakh support (FR-9, Could) is outside the MVP after the scope reduction. C10 is partial because the web form and one Telegram or test adapter are planned; the SMS application is out of scope.
+For the proposed solution, values are targets, not results. C4 is "No (deferred)" because Russian/Kazakh support (FR-9, Could) is outside the MVP after the scope reduction. C10 is partial because the platform accepts message text from the web form, the Telegram bot and an Android SMS app, but not e-mail files, images or QR codes.
 
 ### Summary Scorecard
 

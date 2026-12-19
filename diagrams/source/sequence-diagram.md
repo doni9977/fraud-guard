@@ -1,118 +1,71 @@
-# Sequence Diagram
+# Sequence Diagrams
 
-> Shows the order of actions over time: in what sequence components interact during a single request.
+Purpose: show the order of calls in the two key scenarios, including errors, timeouts and duplicate deliveries.
 
-## Scenario 1 — Manual Analysis via Web Form
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor User as 👤 End User
-    participant FE as React Frontend<br/>(Vercel)
-    participant BE as Go API Backend<br/>(Render)
-    participant ML as Python ML Service<br/>(Render Private)
-    participant DB as PostgreSQL<br/>(Managed DB)
-
-    User->>FE: Enters message text and clicks "Analyze"
-    FE->>FE: Client-side validation (1–10,000 chars)
-    FE->>BE: POST /api/v1/messages/analyze<br/>{"message": "...", "source": "web"}
-
-    activate BE
-    BE->>BE: Rate Limiter check (100 req/min/IP)
-    BE->>BE: JWT Auth validation
-    BE->>BE: JSON body validation & sanitization
-
-    BE->>ML: POST /predict<br/>{"text": "sanitized message"}
-    activate ML
-    ML->>ML: Text Preprocessor<br/>(unicode, lowercase, URL/email tokens)
-    ML->>ML: Feature Extractor<br/>(TF-IDF vectorization)
-    ML->>ML: Classifier inference<br/>(compute P_fraud, P_legit)
-    ML->>ML: Explainer<br/>(top-K token attributions)
-    ML-->>BE: 200 OK<br/>{"label": "fraudulent", "confidence": 0.94,<br/>"indicators": ["urgent language", "suspicious URL"]}
-    deactivate ML
-
-    BE->>DB: INSERT INTO analyses<br/>(user_id, source, classification, confidence, indicators, message_hash)
-    activate DB
-    DB-->>BE: OK (record_id: 12345)
-    deactivate DB
-
-    BE->>BE: Risk Policy evaluation
-    BE-->>FE: 200 OK<br/>{"id": "12345", "classification": "fraudulent",<br/>"confidence": 0.94, "indicators": [...], "warning": true}
-    deactivate BE
-
-    FE-->>User: Displays: threat badge 🚨,<br/>risk meter 94%, highlighted keywords,<br/>warning & safety advice
-```
-
-## Scenario 2 — Analysis via SMS / Telegram Adapter
+## Scenario 1 — Analysis from the web form
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Adapter as 📱 SMS / ✈️ Telegram<br/>Adapter
-    participant BE as Go API Backend
-    participant ML as Python ML Service
-    participant DB as PostgreSQL
-    participant NS as Notification Service
-    actor User as 👤 End User
-
-    Adapter->>BE: POST /api/v1/messages/ingest<br/>{"message": "...", "source": "telegram",<br/>"received_at": "...", "message_id": "..."}
-
-    activate BE
-    BE->>BE: Validate source & assign idempotency key
-    BE->>BE: Normalize message format
-
-    BE->>ML: POST /predict<br/>{"text": "normalized message"}
-    activate ML
-    ML->>ML: Preprocess → TF-IDF → Classify → Explain
-    ML-->>BE: 200 OK (verdict, confidence, indicators)
-    deactivate ML
-
-    BE->>DB: INSERT INTO analyses (source: "telegram", ...)
-    activate DB
-    DB-->>BE: OK (record_id)
-    deactivate DB
-
-    BE->>BE: Risk Policy: HIGH RISK detected
-
-    BE->>NS: Create risk notification
-    activate NS
-    NS-->>Adapter: Return warning to channel
-    NS-->>User: ⚠️ "Fraudulent message detected!<br/>Do not click any links."
-    deactivate NS
-
-    BE-->>Adapter: 200 OK (analysis result)
-    deactivate BE
-```
-
-## Scenario 3 — Submitting Feedback
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor User as 👤 End User
-    participant FE as React Frontend
-    participant BE as Go API Backend
+    actor User as End user
+    participant FE as Web app (React)
+    participant BE as Backend API (Go)
+    participant ML as ML service (Python)
     participant DB as PostgreSQL
 
-    User->>FE: Clicks "Report Misclassification"<br/>on analysis_id: 12345
-    FE->>BE: POST /api/v1/feedback<br/>{"analysis_id": 12345, "correct_label": "safe",<br/>"comment": "This message is from my bank"}
-
-    activate BE
-    BE->>BE: Validate analysis_id exists
-    BE->>DB: INSERT INTO feedback<br/>(analysis_id, user_id, correct_label, comment)
-    activate DB
-    DB-->>BE: OK (feedback_id: 789)
-    deactivate DB
-    BE-->>FE: 201 Created<br/>{"feedback_id": 789, "status": "recorded"}
-    deactivate BE
-
-    FE-->>User: "Thank you! Your feedback has been<br/>saved for model improvement."
+    User->>FE: Pastes message, clicks "Analyze"
+    FE->>FE: Validate length (1-10,000 characters)
+    FE->>BE: POST /api/v1/analyze {message, source: "web"}
+    BE->>BE: Rate limit check (100 requests/min per IP)
+    alt limit exceeded
+        BE-->>FE: 429 Too Many Requests + Retry-After
+        FE-->>User: "Too many requests, try again later"
+    else allowed
+        BE->>ML: POST /predict {text}
+        alt ML responds within 3 s
+            ML->>ML: Normalise text, TF-IDF, classify, explain
+            ML-->>BE: {p_fraud, indicators[], top_terms[], model_version}
+            BE->>BE: Risk policy: p_fraud -> Safe / Suspicious / Fraudulent, build warning
+            BE->>DB: INSERT analyses (hash, preview, risk, indicators, model_version)
+            DB-->>BE: id
+            BE-->>FE: 200 {id, classification, confidence, indicators, warning, model_version}
+            FE-->>User: Risk badge, indicators found (or "none found"), safety advice
+        else timeout or 5xx (after 1 retry)
+            BE-->>FE: 503 {error: "analysis_unavailable"}
+            FE-->>User: "Analysis is temporarily unavailable"
+        end
+    end
 ```
 
-## Requirements Traceability
+## Scenario 2 — Message from the Telegram bot or the Android SMS app
 
-| Scenario | Requirements |
-|---|---|
-| Manual web analysis | FR-1, FR-2, FR-3, FR-4, NFR-1 |
-| SMS / Telegram adapter | FR-11, FR-12, NFR-4 |
-| Feedback submission | FR-7 |
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as End user
+    participant AD as Channel adapter<br/>(Telegram bot / Android SMS app)
+    participant BE as Backend API (Go)
+    participant ML as ML service (Python)
+    participant DB as PostgreSQL
+
+    User->>AD: Forwards message to bot / new SMS arrives (with permission)
+    AD->>BE: POST /api/v1/messages/ingest {message, source, message_id, received_at} + API key
+    BE->>BE: Check API key and payload
+    BE->>DB: Find analysis by (source, message_id)
+    alt already analysed (repeated delivery)
+        DB-->>BE: existing analysis
+        BE-->>AD: 200 {stored result, duplicate: true}
+    else new message
+        BE->>ML: POST /predict {text}
+        ML-->>BE: {p_fraud, indicators[], top_terms[], model_version}
+        BE->>BE: Risk policy and warning
+        BE->>DB: INSERT analyses (source, message_id, ...)
+        BE-->>AD: 200 {classification, indicators, warning}
+    end
+    opt classification = Fraudulent
+        AD-->>User: Warning reply in Telegram / phone notification
+    end
+    Note over AD,BE: The original message is never deleted or blocked.
+```
+
+**Decisions.** Risk thresholds are applied in the backend, so web and channel results are identical for the same text. Repeated delivery of the same `message_id` returns the stored result instead of creating a second record. If the ML service does not answer in 3 s, the backend retries once and then returns 503; it never returns a guessed result.
