@@ -98,6 +98,8 @@ If a real adapter cannot be completed because of platform permissions or schedul
 
 ## 5. Figma Prototype
 > **Link**: https://text-wispy-10186308.figma.site/
+>
+> **Screenshots:** the key screens are saved in [`docs/figma`](figma/README.md) so they can be reviewed without Figma access.
 
 Interactive prototype made in Figma. The main screen covers the key scenarios:
 - **Overview:** number of analysed messages, high-risk messages, average confidence and connected sources
@@ -187,3 +189,21 @@ Content-Type: application/json
 ```
 
 The response has the same fields as `/api/v1/analyze`. Sending the same `source` and `message_id` again returns the existing analysis instead of creating a new one.
+
+### Report an incorrect result (FR-7)
+```json
+POST /api/v1/feedback
+Content-Type: application/json
+
+{
+  "analysis_id": "a1b2c3d4",
+  "correct_label": "safe",
+  "comment": "This is my bank's real notification."
+}
+```
+
+```json
+{ "status": "recorded" }
+```
+
+`correct_label` is one of `safe`, `suspicious`, `fraudulent`. The comment is optional, up to 500 characters.
