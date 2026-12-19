@@ -1,0 +1,155 @@
+<mxfile host="app.diagrams.net" modified="2026-10-22T02:00:00.000Z" agent="Antigravity" version="24.0.0">
+  <diagram id="component_diag" name="Component Diagram">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" background="#ffffff" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title -->
+        <mxCell id="title" value="Component Diagram — Multi-Tier System Architecture" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=18;fontStyle=1;fontColor=#1e293b;" vertex="1" parent="1">
+          <mxGeometry x="234" y="20" width="700" height="35" as="geometry" />
+        </mxCell>
+
+        <!-- Tier 1: Frontend SPA -->
+        <mxCell id="box_fe" value="Frontend Layer — React 18 + TypeScript (Hosted on Vercel CDN)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#f0f9ff;strokeColor=#0284c7;strokeWidth=2;fontStyle=1;fontSize=13;fontColor=#0369a1;startSize=28;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="80" width="1070" height="120" as="geometry" />
+        </mxCell>
+
+        <mxCell id="fe_mi" value="&amp;laquo;component&amp;raquo;&lt;br&gt;&lt;b&gt;MessageInput&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px; color:#475569;&quot;&gt;Sanitization &amp;amp; Length Check&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#0284c7;strokeWidth=1.5;fontSize=11;fontColor=#0369a1;" vertex="1" parent="box_fe">
+          <mxGeometry x="20" y="40" width="180" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="fe_rd" value="&amp;laquo;component&amp;raquo;&lt;br&gt;&lt;b&gt;ResultDisplay&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px; color:#475569;&quot;&gt;Threat Badge &amp;amp; Indicators&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#0284c7;strokeWidth=1.5;fontSize=11;fontColor=#0369a1;" vertex="1" parent="box_fe">
+          <mxGeometry x="230" y="40" width="180" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="fe_hl" value="&amp;laquo;component&amp;raquo;&lt;br&gt;&lt;b&gt;HistoryList&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px; color:#475569;&quot;&gt;Paginated Query History&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#0284c7;strokeWidth=1.5;fontSize=11;fontColor=#0369a1;" vertex="1" parent="box_fe">
+          <mxGeometry x="440" y="40" width="180" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="fe_cs" value="&amp;laquo;component&amp;raquo;&lt;br&gt;&lt;b&gt;ConnectedSources&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px; color:#475569;&quot;&gt;SMS &amp;amp; Telegram Config&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#0284c7;strokeWidth=1.5;fontSize=11;fontColor=#0369a1;" vertex="1" parent="box_fe">
+          <mxGeometry x="650" y="40" width="180" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="fe_api" value="&amp;laquo;service&amp;raquo;&lt;br&gt;&lt;b&gt;APIClient&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px; color:#475569;&quot;&gt;Axios HTTP Gateway&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e0f2fe;strokeColor=#0284c7;strokeWidth=2;fontSize=11;fontColor=#0369a1;" vertex="1" parent="box_fe">
+          <mxGeometry x="870" y="40" width="170" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Tier 2: Backend API Gateway -->
+        <mxCell id="box_be" value="Backend API Gateway Layer — Go 1.21+ / Gin Engine (Render Web Service)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#f0fdf4;strokeColor=#16a34a;strokeWidth=2;fontStyle=1;fontSize=13;fontColor=#14532d;startSize=28;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="260" width="1070" height="240" as="geometry" />
+        </mxCell>
+
+        <mxCell id="be_router" value="&amp;laquo;router&amp;raquo;&lt;br&gt;&lt;b&gt;HTTP Router (Gin)&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px; color:#475569;&quot;&gt;CORS, Route Multiplexing&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#16a34a;strokeWidth=1.5;fontSize=11;fontColor=#14532d;" vertex="1" parent="box_be">
+          <mxGeometry x="20" y="40" width="170" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="be_auth" value="&amp;laquo;middleware&amp;raquo;&lt;br&gt;&lt;b&gt;Auth Middleware&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px; color:#475569;&quot;&gt;JWT Verification&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#16a34a;strokeWidth=1.5;fontSize=11;fontColor=#14532d;" vertex="1" parent="box_be">
+          <mxGeometry x="220" y="40" width="160" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="be_rl" value="&amp;laquo;middleware&amp;raquo;&lt;br&gt;&lt;b&gt;Rate Limiter&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px; color:#475569;&quot;&gt;Token Bucket / IP Limit&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#16a34a;strokeWidth=1.5;fontSize=11;fontColor=#14532d;" vertex="1" parent="box_be">
+          <mxGeometry x="410" y="40" width="160" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="be_ingest" value="&amp;laquo;controller&amp;raquo;&lt;br&gt;&lt;b&gt;Ingestion API&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px; color:#475569;&quot;&gt;SMS &amp;amp; TG Normalizer&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff7ed;strokeColor=#ea580c;strokeWidth=1.5;fontSize=11;fontColor=#9a3412;" vertex="1" parent="box_be">
+          <mxGeometry x="600" y="40" width="160" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="be_mh" value="&amp;laquo;controller&amp;raquo;&lt;br&gt;&lt;b&gt;Message Handler&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px; color:#475569;&quot;&gt;Validation &amp;amp; Orchestration&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dcfce7;strokeColor=#16a34a;strokeWidth=2;fontSize=11;fontColor=#14532d;" vertex="1" parent="box_be">
+          <mxGeometry x="220" y="140" width="170" height="65" as="geometry" />
+        </mxCell>
+
+        <mxCell id="be_mlc" value="&amp;laquo;client&amp;raquo;&lt;br&gt;&lt;b&gt;ML Client&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px; color:#475569;&quot;&gt;HTTP + Circuit Breaker&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fefce8;strokeColor=#ca8a04;strokeWidth=1.5;fontSize=11;fontColor=#854d0e;" vertex="1" parent="box_be">
+          <mxGeometry x="430" y="140" width="160" height="65" as="geometry" />
+        </mxCell>
+
+        <mxCell id="be_rp" value="&amp;laquo;service&amp;raquo;&lt;br&gt;&lt;b&gt;Risk Policy Engine&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px; color:#475569;&quot;&gt;Decision Matrix (Safe/Fraud)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fee2e2;strokeColor=#dc2626;strokeWidth=1.5;fontSize=11;fontColor=#991b1b;" vertex="1" parent="box_be">
+          <mxGeometry x="630" y="140" width="180" height="65" as="geometry" />
+        </mxCell>
+
+        <mxCell id="be_ns" value="&amp;laquo;service&amp;raquo;&lt;br&gt;&lt;b&gt;Notification Service&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px; color:#475569;&quot;&gt;Risk Alerts Dispatcher&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fee2e2;strokeColor=#dc2626;strokeWidth=1.5;fontSize=11;fontColor=#991b1b;" vertex="1" parent="box_be">
+          <mxGeometry x="850" y="140" width="170" height="65" as="geometry" />
+        </mxCell>
+
+        <mxCell id="be_repo" value="&amp;laquo;repository&amp;raquo;&lt;br&gt;&lt;b&gt;Database Repository&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px; color:#475569;&quot;&gt;GORM / pgx Pool&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ede9fe;strokeColor=#7c3aed;strokeWidth=1.5;fontSize=11;fontColor=#5b21b6;" vertex="1" parent="box_be">
+          <mxGeometry x="20" y="140" width="170" height="65" as="geometry" />
+        </mxCell>
+
+        <!-- Tier 3: ML Inference Service -->
+        <mxCell id="box_ml" value="ML Service Layer — Python 3.10+ / FastAPI (Render Private)" style="swimlane;whiteSpace=wrap;html=1;fillColor=#fefce8;strokeColor=#ca8a04;strokeWidth=2;fontStyle=1;fontSize=13;fontColor=#854d0e;startSize=28;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="550" width="560" height="230" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ml_api" value="&amp;laquo;api&amp;raquo;&lt;br&gt;&lt;b&gt;REST API (FastAPI)&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px; color:#475569;&quot;&gt;POST /predict, /explain&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#ca8a04;strokeWidth=1.5;fontSize=11;fontColor=#854d0e;" vertex="1" parent="box_ml">
+          <mxGeometry x="20" y="45" width="160" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ml_tp" value="&amp;laquo;module&amp;raquo;&lt;br&gt;&lt;b&gt;Text Preprocessor&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px; color:#475569;&quot;&gt;URL, Email, Tokenizer&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#ca8a04;strokeWidth=1.5;fontSize=11;fontColor=#854d0e;" vertex="1" parent="box_ml">
+          <mxGeometry x="200" y="45" width="160" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ml_fe" value="&amp;laquo;module&amp;raquo;&lt;br&gt;&lt;b&gt;Feature Extractor&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px; color:#475569;&quot;&gt;TF-IDF Unigrams + Bigrams&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#ca8a04;strokeWidth=1.5;fontSize=11;fontColor=#854d0e;" vertex="1" parent="box_ml">
+          <mxGeometry x="380" y="45" width="160" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ml_cl" value="&amp;laquo;model&amp;raquo;&lt;br&gt;&lt;b&gt;Classifier Pipeline&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px; color:#475569;&quot;&gt;Logistic Reg / SVM / LGBM&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fef08a;strokeColor=#ca8a04;strokeWidth=2;fontSize=11;fontColor=#854d0e;" vertex="1" parent="box_ml">
+          <mxGeometry x="110" y="140" width="160" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="ml_ex" value="&amp;laquo;explainer&amp;raquo;&lt;br&gt;&lt;b&gt;Explainer Module&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px; color:#475569;&quot;&gt;LIME / Feature Attribution&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#ca8a04;strokeWidth=1.5;fontSize=11;fontColor=#854d0e;" vertex="1" parent="box_ml">
+          <mxGeometry x="290" y="140" width="160" height="60" as="geometry" />
+        </mxCell>
+
+        <!-- Tier 4: Database Persistence -->
+        <mxCell id="box_db" value="Persistence Layer — PostgreSQL 15+ Managed DB" style="swimlane;whiteSpace=wrap;html=1;fillColor=#faf5ff;strokeColor=#7c3aed;strokeWidth=2;fontStyle=1;fontSize=13;fontColor=#5b21b6;startSize=28;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="650" y="550" width="470" height="230" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_users" value="&amp;laquo;table&amp;raquo;&lt;br&gt;&lt;b&gt;users&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px; color:#475569;&quot;&gt;id, email, hash, role&lt;/font&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#ffffff;strokeColor=#7c3aed;strokeWidth=1.5;fontSize=11;fontColor=#5b21b6;" vertex="1" parent="box_db">
+          <mxGeometry x="30" y="45" width="180" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_analyses" value="&amp;laquo;table&amp;raquo;&lt;br&gt;&lt;b&gt;analyses&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px; color:#475569;&quot;&gt;id, user_id, verdict, score, indicators&lt;/font&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#ede9fe;strokeColor=#7c3aed;strokeWidth=2;fontSize=11;fontColor=#5b21b6;" vertex="1" parent="box_db">
+          <mxGeometry x="250" y="45" width="190" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_fb" value="&amp;laquo;table&amp;raquo;&lt;br&gt;&lt;b&gt;feedback&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px; color:#475569;&quot;&gt;id, analysis_id, correct_label, comment&lt;/font&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#ffffff;strokeColor=#7c3aed;strokeWidth=1.5;fontSize=11;fontColor=#5b21b6;" vertex="1" parent="box_db">
+          <mxGeometry x="30" y="135" width="180" height="70" as="geometry" />
+        </mxCell>
+
+        <mxCell id="tbl_ch" value="&amp;laquo;table&amp;raquo;&lt;br&gt;&lt;b&gt;channel_connections&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:10px; color:#475569;&quot;&gt;id, user_id, type, status, external_id&lt;/font&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#ffffff;strokeColor=#7c3aed;strokeWidth=1.5;fontSize=11;fontColor=#5b21b6;" vertex="1" parent="box_db">
+          <mxGeometry x="250" y="135" width="190" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- Inter-Layer Connectors -->
+        <mxCell id="c_fe_be" value="HTTPS REST / JSON" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#0284c7;strokeWidth=2;fontSize=11;fontColor=#0369a1;exitX=0.5;exitY=1;entryX=0.85;entryY=0;" edge="1" parent="1" source="fe_api" target="box_be">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="c_be_ml" value="POST /predict (Internal HTTP / JSON)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#ca8a04;strokeWidth=2;fontSize=11;fontColor=#854d0e;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="be_mlc" target="ml_api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <mxCell id="c_be_db" value="SQL Queries / TLS (Port 5432)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#7c3aed;strokeWidth=2;fontSize=11;fontColor=#5b21b6;exitX=0.5;exitY=1;entryX=0.25;entryY=0;" edge="1" parent="1" source="be_repo" target="box_db">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="155" y="525" />
+              <mxPoint x="768" y="525" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="c_notify_ret" value="⚠️ Actionable Warning Response" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#dc2626;strokeWidth=1.5;dashed=1;fontSize=11;fontColor=#991b1b;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="be_ns" target="fe_rd">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="985" y="230" />
+              <mxPoint x="370" y="230" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
