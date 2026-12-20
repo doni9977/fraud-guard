@@ -3,9 +3,7 @@
 ## Project Details
 - **Project Title:** Intelligent Web Platform for Analysis, Detection, and Prevention of Fraudulent Messages Using Machine Learning Methods
 - **Educational Program:** Software Engineering (SE-2406), School of Software Engineering
-- **Team Members:**
-  - **Marat Danial Samaluly** — Backend Developer, DevOps Engineer
-  - **Abdikasym Nurbakyt Narimanuly** — ML Engineer, Frontend Developer
+- **Author:** Marat Danial Samaluly — sole developer (individual project since 30 October 2026; earlier a two-person team with Abdikasym Nurbakyt Narimanuly)
 - **Academic Supervisor:** Konstantin Latuta
 - **Document Version:** 1.0 (Pre-defense 1, October 2026)
 - **Status:** Draft, to be reviewed with the supervisor
@@ -32,7 +30,7 @@ Each technical decision is evaluated against multi-dimensional criteria derived 
 | **6. Backend Hosting** | Render, Railway, AWS EC2 | **Render** | Generous free tier for containerized services and managed PostgreSQL, native GitOps CI/CD integration, automated SSL, and zero server maintenance overhead. |
 | **7. Frontend Hosting** | Vercel, Netlify, Cloudflare Pages | **Vercel** | Specialized optimization for React/Vite builds, instantaneous preview deployments on pull requests, edge CDN delivery, and zero-configuration setups. |
 | **8. Component Interaction** | REST (HTTP/JSON), gRPC (Protobuf), Message Broker (RabbitMQ) | **RESTful HTTP / JSON** | Decoupled microservice contract between Go backend and Python ML engine, universal debugging capability, and low architectural complexity for Phase 1. |
-| **9. Channel Integration** | Direct telecom integration, SMS companion adapter, Telegram Bot API | **Normalized REST ingestion API** | Keeps the web platform independent from channel-specific restrictions while allowing a limited SMS or Telegram prototype and a deterministic test adapter. |
+| **9. Channel Integration** | Direct telecom integration, per-channel endpoints, one normalized REST ingestion API | **Normalized REST ingestion API** | Keeps the web platform independent from channel-specific restrictions; the Telegram bot and the Android SMS app use the same contract, and a deterministic test adapter is used in CI. |
 
 ---
 
@@ -160,7 +158,7 @@ In accordance with rigorous academic methodology, establishing a reproducible, h
 This decision is motivated by three compelling engineering factors:
 1. **Explainability and User Education:** The primary objective of the platform is not merely binary classification, but fraud prevention. Linear models combined with TF-IDF provide direct mathematical interpretability: top feature weights directly indicate the exact unigrams and bigrams (e.g., *"account suspended"*, *"verify immediately"*, *"wire transfer"*) that contributed to the malicious classification score, enabling the frontend to highlight hazardous phrases directly for the user.
 2. **Zero-Latency CPU Serving:** The inference process executes in under 5 milliseconds on a single vCPU, eliminating latency bottlenecks and avoiding the high costs of cloud GPU provisioning.
-3. **Empirical Baseline Validation:** If time allows after the baseline is finished, Nurbakyt Abdikasym may fine-tune a pre-trained DistilBERT model as a comparison. It would replace the baseline only if it gives a clear F1 improvement on the same test split and fits into the container memory limits.
+3. **Empirical Baseline Validation:** If time allows after the baseline is finished, a pre-trained DistilBERT model may be fine-tuned as a comparison. It would replace the baseline only if it gives a clear F1 improvement on the same test split and fits into the container memory limits.
 
 ---
 
@@ -184,7 +182,7 @@ The user-facing client interface is the critical touchpoint through which users 
 | **Learning Curve & Agility** | **Low to Moderate**; straightforward component composition | **Low**; gentle ramp-up and clear documentation | **High**; steep learning curve (RxJS streams, zones, decorators) |
 | **Community & Industry Adoption** | **Global Leader** (#1 in Web Developer surveys) | Strong open-source following | Heavy adoption in traditional enterprise banking |
 | **State Management Flexibility** | Unopinionated (Zustand, Redux Toolkit, React Query) | Pinia (official and elegant) | NgRx / RxJS (powerful but verbose) |
-| **Team Familiarity** | **High** (Core competence of Nurbakyt Abdikasym) | Low to Moderate | Low |
+| **Team Familiarity** | **High** (frontend already built in React by the author) | Low to Moderate | Low |
 
 ### 5.4 Justification
 **Selected Alternative: React with TypeScript.**
@@ -315,6 +313,6 @@ The selected technologies coalesce into a coherent, decoupled, and resilient thr
 3. **Persistence Tier:** Structured records and flexible model output artifacts are persisted in a managed **PostgreSQL** instance with full ACID guarantees.
 4. **Inference Tier:** When a message requires evaluation, the Go gateway dispatches an internal REST request to the **Python inference service**, which executes the **scikit-learn** pipeline (TF-IDF vectorization and classifier scoring), returning risk ratings and explainability tokens in milliseconds.
 
-5. **Channel Integration Tier:** A normalized REST ingestion endpoint accepts messages from the planned SMS companion application, Telegram bot, or local test adapter. The web interface remains independent and is the guaranteed MVP path.
+5. **Channel Integration Tier:** A normalized REST ingestion endpoint accepts messages from the Android SMS app and the Telegram bot; a local test adapter is used in automated tests. The web interface remains independent and is the guaranteed MVP path.
 
-This technology stack satisfies the core functional requirements, leaves a controlled extension path for SMS and Telegram integrations, adheres to university pre-defense quality standards, eliminates unnecessary operational expenses, and aligns directly with the established competencies of the development team.
+This technology stack satisfies the core functional requirements, connects the Telegram bot and the Android SMS app through one ingestion API, adheres to university pre-defense quality standards, eliminates unnecessary operational expenses, and aligns directly with the established competencies of the development team.

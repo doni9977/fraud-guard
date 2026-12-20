@@ -5,7 +5,7 @@
 ### 1.1 Purpose of the Platform
 The **Intelligent Web Platform for Analysis, Detection, and Prevention of Fraudulent Messages Using Machine Learning Methods** is an academic and applied software engineering project designed to address the increasing threat of digital communication fraud. With phishing, smishing (SMS phishing), and social engineering schemes escalating across instant messengers and electronic mail, individuals and organizations face critical security vulnerabilities. 
 
-The primary purpose of the platform is to provide an accessible, explainable, and high-throughput automated classification system. It accepts text through the web interface and through a normalized ingestion API intended for an SMS companion application and a Telegram bot. The platform evaluates risk levels (Safe, Suspicious, Fraudulent), calculates confidence metrics, visualizes indicators, and provides an actionable warning for high-risk messages. External adapters are an extension of the core web MVP and may be delivered as prototypes subject to platform access and project time.
+The primary purpose of the platform is to provide an accessible, explainable, and high-throughput automated classification system. It accepts text through the web interface and through a normalized ingestion API used by an Android SMS app and a Telegram bot. The platform evaluates risk levels (Safe, Suspicious, Fraudulent), calculates confidence metrics, visualizes indicators, and provides an actionable warning for high-risk messages. Both adapters are developed in this project; the core web MVP does not depend on them.
 
 ### 1.2 Scope of this Document
 This Software Requirements Specification (SRS) defines the complete baseline of functional and non-functional requirements for the platform. It establishes the technical criteria against which the system will be designed, implemented, evaluated, and verified. The scope encompasses:
@@ -33,7 +33,7 @@ The functional requirements define the specific operational behaviors, automated
 | :--- | :--- | :--- | :---: | :--- |
 | **FR-1** | Message Submission | User can paste or type a text message and submit it for analysis via the user interface. | **Must** | 1. Text input field accepts between 1 and 10,000 characters.<br>2. Submit button triggers client-side validation and backend dispatch.<br>3. Input sanitization prevents injection attacks while preserving linguistic markers. |
 | **FR-2** | ML-Based Classification | System classifies submitted message using a trained machine learning model into risk categories. | **Must** | 1. Classifies message into one of three predefined classes: *Safe*, *Suspicious*, or *Fraudulent*.<br>2. Computes and returns a confidence score normalized between 0% and 100%.<br>3. The class is derived from the model's fraud probability: P < 0.30 → *Safe*, 0.30 ≤ P < 0.70 → *Suspicious*, P ≥ 0.70 → *Fraudulent* (thresholds are tuned on the validation set and documented in the verification plan).<br>4. Server-side processing completes within 2 seconds at the 95th percentile (see NFR-1). |
-| **FR-3** | Result Explanation | System provides an interpretable explanation detailing why a message was assigned a specific classification. | **Must** | 1. Highlights at least 3 key indicators or features (e.g., urgency cues, credential harvesting links, manipulative linguistic patterns).<br>2. Presents human-readable rationales alongside visual risk severity indicators. |
+| **FR-3** | Result Explanation | System provides an interpretable explanation detailing why a message was assigned a specific classification. | **Must** | 1. Lists every indicator actually detected in the message (0 to N), each with its category (link, urgency, request for money / credentials / data, impersonation, contact anomaly) and the matching text fragment.<br>2. If no indicator is detected, the result states "No suspicious indicators found" and does not invent reasons.<br>3. For Suspicious and Fraudulent results, shows the top contributing model terms (up to 5) with their direction of influence.<br>4. Every displayed indicator can be traced to the input text; verified by tests on a labelled set of example messages, including messages with no indicators. |
 | **FR-4** | Analysis History | User can view their previous message analyses within the application interface. | **Should** | 1. Retains and displays the last 50 analyses for the active session or authenticated user profile.<br>2. Displays timestamp, risk classification, confidence score, and truncated snippet for each record. |
 | **FR-5** | REST API | Public API endpoint for programmatic message submission and automated analysis. | **Should** | 1. Standardized JSON REST endpoint (`/api/v1/analyze`) accepting payload schema.<br>2. Comprehensive OpenAPI / Swagger 3.0 specification available.<br>3. API key authentication supported with valid credential verification. |
 | **FR-6** | User Registration & Authentication | Users can create accounts and authenticate securely to preserve longitudinal analysis history. | **Could** | 1. Email-based registration with password hashing (bcrypt / Argon2).<br>2. JSON Web Token (JWT) based session management and authorization.<br>3. Secure password recovery and profile management workflows. |
@@ -41,8 +41,8 @@ The functional requirements define the specific operational behaviors, automated
 | **FR-8** | Dashboard | Overview of aggregated platform analytics and fraud detection telemetry. | **Could** | 1. Administrative or analytical dashboard visualizing total analyses conducted.<br>2. Real-time metric displays: fraud detection percentage rate, average confidence scores, and historical temporal trends. |
 | **FR-9** | Multi-language Input | Accept and classify messages in Russian and Kazakh in addition to the English baseline. | **Could** | 1. Tokenization and feature extraction handle Russian (Cyrillic) and Kazakh (Cyrillic and Latin script variants).<br>2. Precision, recall and F1 are reported separately for each supported language. |
 | **FR-10** | Batch Analysis | Upload and process multiple messages simultaneously via file batching. | **Could** | 1. File uploader supports CSV and plain TXT file formats containing multiple text entries.<br>2. System executes bulk inference and provides downloadable structured reports (CSV/JSON). |
-| **FR-11** | External Message Ingestion | Receive normalized messages from an SMS application or Telegram bot through a protected API contract. | **Should** | 1. `POST /api/v1/messages/ingest` accepts message identifier, message text, source channel, received time, and optional sender metadata.<br>2. The same ML pipeline is used for web and external-channel messages.<br>3. Repeated delivery of the same source and message identifier does not create a second analysis (idempotency). |
-| **FR-12** | Risk Notification | Warn the user when an analyzed message is classified as high risk. | **Should** | 1. Web results display risk level, reasons, and safety advice.<br>2. An implemented adapter can return the warning to its channel.<br>3. The system does not delete or block the original message. |
+| **FR-11** | External Message Ingestion | Receive normalized messages from the Android SMS app and the Telegram bot through a protected API contract. | **Should** | 1. `POST /api/v1/messages/ingest` accepts message identifier, message text, source channel, received time, and optional sender metadata.<br>2. The same ML pipeline is used for web and external-channel messages.<br>3. Repeated delivery of the same source and message identifier does not create a second analysis (idempotency). |
+| **FR-12** | Risk Notification | Warn the user when an analyzed message is classified as high risk. | **Should** | 1. Web results display risk level, reasons, and safety advice.<br>2. The Telegram bot replies with the warning and the Android SMS app shows a phone notification.<br>3. The system does not delete or block the original message. |
 
 ---
 
@@ -90,7 +90,7 @@ The platform requirements are structured according to the industry-standard **Mo
   │    COULD HAVE     │                   │    WON'T HAVE     │
   │ • FR-6: Auth/User │                   │ • Multimodal OCR  │
   │ • FR-7: Feedback  │                   │ • Telecom Sniffer │
-  │ • FR-8: Dashboard │                   │ • Native iOS/Andr │
+  │ • FR-8: Dashboard │                   │ • Full mobile app │
   │ • FR-9: Multiling │                   │ • Hidden Monitoring│
   │ • FR-10: Batch    │                   │                   │
   └───────────────────┘                   └───────────────────┘
@@ -100,14 +100,14 @@ The platform requirements are structured according to the industry-standard **Mo
 The system cannot be considered minimally viable or defensible as a diploma deliverable without these capabilities:
 - **FR-1 (Message Submission):** The entry point enabling users to provide raw text for threat assessment.
 - **FR-2 (ML-Based Classification):** The core intelligence engine delivering ternary classification (*Safe*, *Suspicious*, *Fraudulent*) with confidence scores within bounded latency.
-- **FR-3 (Result Explanation):** The critical differentiator offering interpretable transparency by surfacing at least 3 decisive linguistic/structural indicators.
+- **FR-3 (Result Explanation):** The critical differentiator offering interpretable transparency by surfacing the linguistic/structural indicators actually present in the message, or stating that none were found.
 - **NFR-1 through NFR-10:** Universal non-functional baselines (sub-2s latency, 99% uptime, 100 concurrent users, rate limiting, HTTPS, privacy-preserving minimized retention of message bodies, responsiveness, WCAG 2.1 AA accessibility, automated CI/CD, and $\ge$ 70% test coverage).
 
 ### 4.2 Should Have (High-Value Extensions)
 Substantial enhancements critical to fulfilling the full academic and practical scope:
 - **FR-4 (Analysis History):** Empowers users to inspect recent evaluations, compare risk assessments, and track suspicious communications over time.
 - **FR-5 (REST API):** Enables third-party integration, external script queries, and programmatic testing with OpenAPI specification and API key enforcement.
-- **FR-11/FR-12 (Channel Extension):** Provides a common ingestion contract and risk-warning workflow for the planned SMS and Telegram adapters. The web MVP works without them; if a real channel cannot be finished, the same flow is shown with a test adapter.
+- **FR-11/FR-12 (Channel Extension):** Provides a common ingestion contract and risk-warning workflow for the Telegram bot and the Android SMS app. The web MVP works without them; a test adapter is used only in automated tests.
 
 ### 4.3 Could Have (Desirable Enhancements)
 Features that expand user experience and system utility if sprint velocity permits:
@@ -120,7 +120,7 @@ Features that expand user experience and system utility if sprint velocity permi
 ### 4.4 Won't Have (Explicit Out-of-Scope Items for Current Release)
 To prevent scope creep and maintain development focus:
 - Binary file, image attachment, or audio stream OCR/parsing.
-- Full-scale native mobile products requiring broad device support and a complete background security suite.
+- Full-scale native mobile products (iOS app, Google Play release, complete background security suite). The Android SMS app is a prototype client of the ingestion API, not a full mobile product.
 - Telecom-level SS7 or carrier-grade network packet interception.
 - Hidden monitoring of private chats or messages without explicit user action and consent.
 
@@ -172,7 +172,7 @@ Task IDs refer to the YouTrack project [DIP](https://fg-diploma.youtrack.cloud/p
 | **FR-8** | backlog | Frontend charts & aggregation API | Aggregation Query Tests |
 | **FR-9** | backlog | Multilingual tokenizer & ML pipeline | Per-language Precision/Recall |
 | **FR-10** | backlog | Batch upload endpoint | Format Validation Tests |
-| **FR-11** | DIP-22, DIP-24 | Go Ingestion API and channel adapters | Adapter Contract and Idempotency Tests |
+| **FR-11** | DIP-22, DIP-24, SMS app task (to be created) | Go Ingestion API, Telegram bot adapter, Android SMS app | Adapter Contract and Idempotency Tests |
 | **FR-12** | DIP-19, DIP-20 | Risk Policy and warning UI | High-Risk Warning Integration Tests |
 | **NFR-1** | DIP-19 | Go Backend & ML Service | Load Testing (`k6`) |
 | **NFR-2** | DIP-17, DIP-23 | Health endpoints, hosting (Render / Vercel) | Uptime Monitoring |

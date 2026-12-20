@@ -11,7 +11,7 @@
 
 ## 1. Executive Summary
 
-**Intelligent Web Platform for Fraud Message Detection** is a diploma project aimed at providing automated, machine learning-driven protection against malicious message campaigns. The web platform accepts messages manually through its interface and is designed to receive messages from two optional external channels: an SMS companion application and a Telegram bot. It returns an ML-powered classification verdict, an interpretable confidence score, and an actionable warning.
+**Intelligent Web Platform for Fraud Message Detection** is a diploma project aimed at providing automated, machine learning-driven protection against malicious message campaigns. The web platform accepts messages manually through its interface and also receives messages from two channel adapters developed in the project: an Android SMS app and a Telegram bot. It returns an ML-powered classification verdict, an interpretable confidence score, and an actionable warning.
 
 By decoupling the high-throughput API gateway from the underlying NLP classification engine, the platform delivers near-instant response times while serving end-users, system administrators, and security analysts through an accessible, responsive web interface.
 
@@ -45,12 +45,12 @@ This project addresses these issues by developing an accessible, reliable, and i
 To ensure high model precision and timely engineering execution, strict project boundaries have been established:
 
 ### In-Scope
-- **Text-based Message Analysis**: Evaluation of textual content entered through the web interface or received through the planned SMS and Telegram integrations.
+- **Text-based Message Analysis**: Evaluation of textual content entered through the web interface or received through the Telegram bot and the Android SMS app.
 - **Three-level Risk Classification**: A binary fraud-probability model whose output is mapped to *Safe*, *Suspicious* or *Fraudulent* (FR-2). Fraud type labels (spam, phishing, impersonation, etc.) are not predicted by the model; they appear only as indicators in the explanation.
 - **Explainability & Confidence Scoring**: Providing confidence percentages and indicator signals (e.g., suspicious keywords, deceptive urgency markers, link anomalies).
 - **Interactive Web Interface**: A responsive web portal for submitting content and inspecting historical submission insights.
 - **RESTful API**: Standardized backend interfaces for submitting analysis requests and fetching classifications.
-- **External Channel Adapters**: A normalized ingestion contract for an SMS companion application and a Telegram bot. At least one adapter may be implemented as a working prototype subject to platform and schedule constraints.
+- **External Channel Adapters**: A normalized ingestion API used by two adapters developed in this project: a Telegram bot and an Android SMS app (prototype, Android only).
 - **Risk Notifications**: User-facing warnings for high-risk messages; the system does not delete or block messages.
 
 ### Out-of-Scope
@@ -64,7 +64,7 @@ To ensure high model precision and timely engineering execution, strict project 
 
 Upon completion of the diploma project, the platform will deliver:
 1. **High Classification Accuracy**: An operational machine learning model achieving a balanced **F1-score $\ge$ 0.85** on benchmark test datasets containing real-world fraud and legitimate messages.
-2. **Sub-second Response Times**: Low-latency classification pipeline ensuring users receive verdicts within seconds of submission.
+2. **Fast Response**: Server-side analysis within 2 seconds at the 95th percentile for 100 concurrent users (NFR-1, NFR-3).
 3. **Transparent Reasoning**: User-facing indicators highlighting the rationale behind flagged texts to raise digital literacy.
 4. **End-to-End Deployed Architecture**: Fully cloud-hosted, reproducible services orchestrated via automated continuous integration and continuous deployment (CI/CD).
 
@@ -93,22 +93,20 @@ The system follows a modular microservice-inspired architecture, separating clie
 | Layer | Technology | Rationale & Responsibilities |
 | :--- | :--- | :--- |
 | **Frontend** | **React**, **TypeScript** | Type-safe, component-driven UI delivering responsive interaction, real-time validation, and rich visual verdict indicators. Deployed on **Vercel**. |
-| **Backend API** | **Go (Gin framework)** | High-concurrency, memory-efficient RESTful API gateway managing authentication, rate limiting, persistence, and service routing. Deployed on **Render** / **Railway**. |
-| **Machine Learning** | **Python (scikit-learn, NLP libraries)** | Specialized service responsible for text preprocessing, tokenization, feature extraction (TF-IDF/embeddings), model inference, and confidence score generation. |
-| **Database** | **PostgreSQL** | Relational data store for audit logs, user submissions, feedback annotations, and application configuration. |
+| **Backend API** | **Go (Gin framework)** | High-concurrency, memory-efficient REST API: rate limiting, adapter API keys, risk policy, persistence and calls to the ML service. Deployed on **Render**. |
+| **Machine Learning** | **Python (scikit-learn, NLP libraries)** | Specialized service responsible for text normalisation, TF-IDF features, classification (fraud probability) and explanation indicators. Deployed on **Render** (private network). |
+| **Database** | **PostgreSQL** | Analysis records without raw message text, model versions with thresholds, and channel adapter connections. |
 | **CI / CD** | **GitHub Actions** | Automated testing, linting, image building, and continuous deployment workflows. |
 
 ---
 
 ## 7. Current Status & Milestones
 
-- **Current Milestone**: **Pre-defense 1 — Analysis & Design Phase**
-- **Activities Underway**:
-  - Domain research, literature review, and dataset curation (SMS/email fraud corpora).
-  - Software requirements specification (SRS) and architecture modeling.
-  - UI/UX wireframing and API contract definition.
-  - Baseline model experimentation and preprocessing pipeline design.
-  - Design of an extensible message-ingestion layer for the web, SMS, and Telegram channels.
+- **Completed**: Pre-defense 1 (analysis and design, tag `pre-defense-1`); PA1 of the Capstone course (tag `pa1`).
+- **Current stage**: readiness evaluation (Pre-defense 2, December–January).
+- **Done**: requirements, architecture and diagrams, dataset plan, frontend with a mock API.
+- **In progress**: dataset preparation and ML baseline (DIP-14, DIP-15), Go backend and PostgreSQL schema (DIP-17, DIP-18), ML service (DIP-16).
+- **Next**: ingestion API, Telegram bot adapter and Android SMS app, deployment and CI.
 
 ---
 
@@ -134,11 +132,11 @@ The system follows a modular microservice-inspired architecture, separating clie
 
 ## 9. Project Team & Academic Supervision
 
-### Student Developers (Group SE-2406)
-- **Marat Danial** — *Backend Developer & DevOps Engineer*
-  - **Responsibilities**: Go backend architecture, database modeling & optimization, authentication, CI/CD pipelines, and cloud deployment (Render/Railway).
-- **Abdikasym Nurbakyt** — *ML Engineer & Frontend Developer*
-  - **Responsibilities**: Data collection, NLP feature engineering, model training & evaluation (Python), and user interface development (React + TypeScript, Vercel).
+### Student Developer (Group SE-2406)
+- **Marat Danial Samaluly** — *sole developer (individual project)*
+  - **Responsibilities**: all parts of the project — dataset preparation and ML model (Python), Go backend and PostgreSQL, React + TypeScript frontend, CI/CD, deployment, testing and documentation.
+
+> **Team change.** Since 30 October 2026 the project is carried out individually by Marat Danial Samaluly. Abdikasym Nurbakyt Narimanuly took part until then; his earlier contributions are listed in `docs/project-management.md` (Team change record) and remain visible in the Git history.
 
 ### Academic Supervisor
 - **Konstantin Latuta** — *Project Supervisor & Academic Advisor*
@@ -179,7 +177,7 @@ What is real and what is not yet:
 - **Planned:** SMS and Telegram sources, user accounts, `GET /api/v1/analyses`, Telegram notifications. These are shown as *Planned* in the interface.
 
 ### Instructions
-The implementation is currently at the analysis and design stage. Run commands will be added when the backend, frontend, and ML services are integrated.
+Run commands for the backend, the ML service and the channel adapters will be added when these parts are implemented. The frontend can already be run as described above.
 
 ---
 

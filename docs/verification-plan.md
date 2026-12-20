@@ -3,6 +3,16 @@
 ## 1. Introduction
 This document outlines the testing strategy, evaluation metrics, and acceptance criteria for the Intelligent Web Platform for Fraud Message Detection.
 
+### 1.1 Research questions
+
+| ID | Research question | Hypothesis | Metric and decision rule |
+|---|---|---|---|
+| RQ1 | Can an explainable model (TF-IDF features + linear classifier) detect fraudulent SMS reliably enough for end users? | The selected model reaches macro F1 ≥ 0.85 with a false positive rate ≤ 5% and outperforms both baselines (keyword rules, Naive Bayes + TF-IDF). | Macro F1, precision, recall and FPR on the held-out test split, with 95% bootstrap confidence intervals; the model "outperforms" a baseline only if the F1 difference is positive and its interval does not include 0. |
+| RQ2 | How well does the model generalise to fraud messages from an independent source? | Recall on the external Smishtank set (D3) is lower than on the test split, but not by more than 10 percentage points. | Recall on D3 compared with recall on the test split; error analysis of missed messages. |
+| RQ3 | Do the explanation indicators help users understand why a message was flagged? | At least 4 of 5 usability-test participants correctly state the main reason for a Fraudulent result using only the indicators shown. | Share of participants giving the correct reason in task 2 of the usability test (section 4.1). |
+
+The baselines, metrics and procedure are defined in sections 2.3–2.6; the data sources and labelling are defined in `docs/dataset-plan.md`. RQ1 and RQ2 are answered on English data; Russian and Kazakh (FR-9) are outside these questions.
+
 ## 2. ML Model Evaluation
 
 ### 2.1 Dataset
@@ -47,7 +57,7 @@ The selected model must outperform both baselines in F1-score on the same test s
 
 ### 2.6 Evaluation Procedure
 1. Train each model on the training set
-2. Compare models on the validation split using 5-fold cross-validation (F1-score and inference time)
+2. Compare models with 5-fold cross-validation on the training split and on the validation split (F1-score and inference time)
 3. Select the model and fix the risk thresholds using the validation split only
 4. Evaluate the selected model once on the held-out test split (the test split is not used for any selection)
 5. Compare confusion matrices and analyze errors (false positives and false negatives) on the test split
@@ -76,9 +86,9 @@ Load tests run against the deployed staging environment (Render free tier for ba
 - 5 test participants
 - Task-based evaluation:
   1. Submit a message for analysis
-  2. Interpret the result
+  2. Interpret the result: the participant explains in their own words why the message was flagged (answers RQ3)
   3. View analysis history
-- Metrics: Task completion rate (target: 100%), Time on task, System Usability Scale (SUS) score (target: ≥ 70)
+- Metrics: Task completion rate (target: 100%), Time on task, System Usability Scale (SUS) score (target: ≥ 70), share of participants who state the correct reason in task 2 (target: ≥ 4 of 5)
 
 ### 4.2 Cross-browser Testing
 - Chrome, Firefox, Safari, Edge (latest versions)
@@ -86,7 +96,7 @@ Load tests run against the deployed staging environment (Render free tier for ba
 
 ## 5. Integration Testing
 - End-to-end test: Submit message through UI → API → ML Service → Display result
-- Channel ingestion test: SMS/Telegram adapter or test adapter → ingestion API → ML Service → risk policy → warning → web history
+- Channel ingestion test: Telegram bot and Android SMS app (test adapter in CI) → ingestion API → ML Service → risk policy → warning → web history
 - Contract test: validate source, timestamp, message identifier, and text fields in normalized channel payloads
 - Idempotency test: repeated delivery of one external message does not create duplicate analyses or notifications
 - API contract testing
@@ -106,6 +116,6 @@ Load tests run against the deployed staging environment (Render free tier for ba
 | API | p95 latency ≤ 2s, ≥100 concurrent users | Pending |
 | Frontend | SUS score ≥ 70, 100% task completion | Pending |
 | Integration | All E2E scenarios pass | Pending |
-| Channel extension | At least the documented adapter contract and test adapter flow pass; real SMS/Telegram adapter is reported separately | Pending |
+| Channel adapters | Telegram bot and Android SMS app each pass the ingestion test, including duplicate delivery and ML timeout; the test adapter flow passes in CI | Pending |
 | Notifications | High-risk messages produce a clear warning; original messages are never deleted or blocked | Pending |
 | Security | 0 critical/high vulnerabilities | Pending |

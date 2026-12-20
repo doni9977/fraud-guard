@@ -17,7 +17,9 @@ evaluation.
 ## 2. Method
 
 - **Instrument:** Google Forms questionnaire.
-- **Response file:** `Development of an Intelligent Web-Based Platform for Analysis, Detection, and Prevention of Fraudulent Messages (Ответы).xlsx`
+- **Raw data:** questionnaire (`docs/evidence/survey-questionnaire.pdf`) and anonymised export of all responses with timestamps (`docs/evidence/survey-responses-anonymised.csv`).
+- **Collection dates:** 24 October 2026, 01:00–14:54 (GMT+5).
+- **Recruitment:** convenience sample; the link was sent personally to the authors' acquaintances (fellow students, friends, family), participation was voluntary and anonymous.
 - **Number of responses:** 20.
 - **Question types:** single-choice, multiple-choice, and one optional
   open-text question.
@@ -221,7 +223,18 @@ The survey results support the following decisions:
 | Need for history and feedback | FR-4, FR-7, ER diagram |
 | Privacy and trust concerns | NFR-6, privacy policy, architecture decisions |
 
-## 9. Conclusion
+## 9. Planned Interviews
+
+The survey cannot verify five assumptions: that users would check a message with an external tool (A1), that indicators increase trust (A2), that users accept a Telegram bot or SMS access (A3), the acceptable data retention (A4), and the need of IT support staff and small businesses (A5). To verify them, 3–5 semi-structured interviews are being conducted.
+
+- **Status:** the interview guide (19 questions, consent text, note template) and five respondents are prepared; interviews are in progress.
+- **Respondents:** P1 student 18–24, P2 working adult 30–45, P3 older adult 55+, P4 IT support specialist, P5 small business owner or employee.
+- **Guide:** `docs/evidence/interviews/interview-guide.md`.
+- **Evidence:** recordings (with consent) are shown to the instructor and kept outside the repository; anonymised notes `P1.md`–`P5.md` and the summary will be added to `docs/evidence/interviews/`.
+
+Until the interviews are summarised, A1–A5 remain assumptions.
+
+## 10. Conclusion
 
 The survey provides preliminary evidence that fraudulent messages are a
 recognised problem for the target group and that a web service for checking
