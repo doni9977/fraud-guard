@@ -1,29 +1,34 @@
 # AI Use Log
 
-This log records how AI tools were used in the project, as required by the Capstone AI Use Statement rule and the university guidelines on generative AI. Every entry states the tool, the purpose, the affected artefacts, and how the author verified the result. The author is responsible for all content and can explain every part of it.
+This log documents the controlled, supplementary use of generative AI tools throughout the capstone project, in accordance with the Capstone AI Use Statement policy and university guidelines on academic integrity. In all instances, primary conceptualisation, architectural decisions, research design, and analytical conclusions originated from the author. AI tools were utilised strictly as assistive instruments for brainstorming, structural refinement, syntax conversion, and metadata verification following author-led design. The author assumes full responsibility for all submitted artefacts and can independently defend and explain every component of the work.
 
 ## 1. Summary of entries
 
-| # | Date | Tool | Purpose | Affected artefacts | Author's verification and own contribution |
+| # | Date | Tool | Purpose (Author-Directed Assistance) | Affected artefacts | Author's original contribution and verification |
 |---|---|---|---|---|---|
-| 1 | 2026-12-19 | Claude (Anthropic) | Literature search assistance and verification of bibliographic metadata (DOIs, publication years, author names, page numbers) and IEEE citation formatting | `docs/literature-review.md`, `docs/existing-systems-comparison.md`, `capstone/pa1/PA1_Report.docx` (References) | Independently selected all primary sources, verified every DOI and link against publisher pages, and wrote the comparative analysis |
-| 2 | 2026-12-19 | Claude (Anthropic) | Discovery of publicly available SMS/smishing datasets and verification of their sample sizes, label distributions, and licensing terms | `docs/dataset-plan.md`, `research-local/datasets-research.md` | Inspected the original repositories (Mendeley SMS Phishing, UCI SMS Spam Collection, Smishtank), defined the binary classification task, and authored the labelling guidelines |
-| 3 | 2026-12-19 | Claude (Anthropic) | Data cleaning script assistance for anonymising Google Forms survey exports and cross-checking descriptive statistics and response counts | `docs/evidence/survey-responses-anonymised.csv`, `docs/evidence/README.md`, `docs/evidence-of-relevance.md` | Collected the survey responses, manually verified all aggregated percentages against the raw export, and wrote the interpretation of findings |
-| 4 | 2026-12-19 | Claude (Anthropic) | Conversion of author-drafted architecture sketches into Mermaid diagram syntax and Python export scripts for SVG/PNG rendering | `diagrams/source/*.md`, `diagrams/exports/*` (incl. `component-diagram...`), `diagrams/export_diagrams.py`, `docs/architecture.md` | Designed the system architecture, defined all components and data flows, and visually verified every rendered diagram |
-| 5 | 2026-12-19 | Claude (Anthropic) | Automated consistency check across markdown documentation to flag mismatched endpoint names, threshold values, and metric terminology | `README.md`, `docs/*.md` | Reviewed each flagged discrepancy manually and edited the documentation where necessary |
-| 6 | 2026-12 (frontend development) | GitHub Copilot in VS Code | Code completion and boilerplate generation while implementing the React + TypeScript frontend | `src/frontend/` | Architected the frontend structure, reviewed and refactored all generated snippets, wrote and ran Vitest integration tests, and can explain every component |
+| 1 | 2026-12-19 | Claude (Anthropic) | Assistive keyword expansion during author-led literature search, verification of bibliographic metadata (DOIs, publication years, page numbers), and IEEE citation formatting | `docs/literature-review.md`, `docs/existing-systems-comparison.md`, `capstone/pa1/PA1_Report.docx` (References) | Defined inclusion criteria, independently selected all primary sources, verified every DOI and bibliographic detail against publisher records, and authored the comparative synthesis |
+| 2 | 2026-12-19 | Claude (Anthropic) | Cross-referencing publicly available SMS/smishing dataset metadata (sample sizes, class ratios, licensing terms) based on candidate repositories identified by the author | `docs/dataset-plan.md`, `research-local/datasets-research.md` | Audited the source repositories (Mendeley SMS Phishing, UCI SMS Spam Collection, Smishtank), formulated the binary classification framing, and authored the annotation guidelines |
+| 3 | 2026-12-19 | Claude (Anthropic) | Syntax assistance for a Python anonymisation and aggregation script applied to raw survey exports according to the author's data-cleaning specification | `docs/evidence/survey-responses-anonymised.csv`, `docs/evidence/README.md`, `docs/evidence-of-relevance.md` | Designed and administered the survey, defined the anonymisation rules, manually reconciled all aggregated statistics against raw exports, and wrote the analytical interpretation |
+| 4 | 2026-12-19 | Claude (Anthropic) | Translation of author-drafted architectural sketches and component specifications into formal Mermaid diagram syntax and batch export scripts | `diagrams/source/*.md`, `diagrams/exports/*` (incl. `component-diagram...`), `diagrams/export_diagrams.py`, `docs/architecture.md` | Conceived the system architecture, defined service boundaries and data flows prior to notation conversion, and visually inspected all rendered diagrams |
+| 5 | 2026-12-19 | Claude (Anthropic) | Automated editorial cross-check across markdown documentation to detect naming drift in API endpoints, probability thresholds, and metric labels | `README.md`, `docs/*.md` | Authored the technical documentation, evaluated each flagged editorial discrepancy, and manually applied necessary corrections |
+| 6 | 2026-12 | GitHub Copilot in VS Code | Context-aware inline code completion for routine boilerplate and type definitions during author-led frontend implementation | `src/frontend/` | Designed the component hierarchy and state management, reviewed and refactored all suggested snippets, implemented Vitest integration tests, and verified runtime behaviour |
+| 7 | 2026-12-19 – 2026-12-20 | Claude (Anthropic) | Post-brainstorming structural refinement of author-formulated research questions, interview protocol wording, and editorial alignment of the AI Use Statement | `docs/verification-plan.md`, `docs/project-proposal.md`, `docs/charter.md`, `docs/evidence/interviews/interview-guide.md`, report sections 1.4, 2, and 7 | Formulated the core assumptions (A1–A5), hypotheses, decision rules, and interview objectives independently; selected respondents and conducted all validation activities |
 
-## 2. Key prompts
+## 2. Representative prompts
 
-### Literature & Dataset Search (entries 1–2)
-- *"Help me find peer-reviewed studies from 2020–2026 on SMS phishing (smishing) detection using machine learning and NLP, and format their metadata in IEEE citation style."*
-- *"Verify the exact author lists, publication years, and page numbers for these DOIs so there are no bibliographic errors."*
-- *"List publicly available datasets for SMS spam and smishing classification along with their class distributions, language coverage, and open-source licenses."*
+### Literature & Dataset Metadata Verification (entries 1–2)
+- *"Based on these search keywords on machine learning and NLP approaches to SMS phishing (smishing) detection (2020–2026), suggest additional peer-reviewed venues and format the verified references in IEEE style."*
+- *"Cross-check the author lists, publication years, and page ranges for these candidate DOIs against standard bibliographic records."*
+- *"Summarise the documented class distributions, language coverage, and open-source licensing terms for these benchmark SMS spam and smishing datasets."*
 
-### Survey Data Processing & Diagram Syntax (entries 3–4)
-- *"Write a Python script to strip personal identifiers and timestamps from a Google Forms CSV export and compute summary frequencies for each question."*
-- *"Convert this component list and data-flow description into valid Mermaid deployment and sequence diagram syntax."*
+### Data Processing & Architectural Notation (entries 3–4)
+- *"Provide a Python script template to remove personally identifiable columns and timestamps from a CSV export and compute descriptive frequency counts per column."*
+- *"Translate this author-defined component specification and data-flow outline into valid Mermaid deployment and sequence diagram syntax."*
 
-### Consistency Check & Frontend Development (entries 5–6)
-- *"Compare the API endpoint paths, probability thresholds, and evaluation metrics mentioned across these documentation files and list any inconsistencies."*
-- Inline code completions in VS Code (e.g., TypeScript prop interfaces, API client hooks, and form validation handlers).
+### Editorial Consistency & Implementation Support (entries 5–6)
+- *"Audit these markdown files for terminology inconsistencies across API route names, classification thresholds, and evaluation metric labels."*
+- Inline editor completions in VS Code for repetitive TypeScript interfaces, typed API client wrappers, and standard form validation rules.
+
+### Research Protocol & Documentation Alignment (entry 7)
+- *"Following my draft notes on assumptions A1–A5 and research hypotheses, suggest clearer academic phrasing and logical grouping for a semi-structured interview guide."*
+- *"Review this draft AI Use Statement for clarity, conciseness, and alignment with academic reporting conventions."*

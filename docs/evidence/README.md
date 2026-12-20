@@ -21,3 +21,7 @@ All counts in `docs/evidence-of-relevance.md` were recomputed from this file on 
 - Two open-text comments are identical (R-IDs visible in the CSV, "Make sure the platform works offline…").
 - One respondent selected both "Only built-in protection" and "None, I rely on my own attention" in Q5.
 - The sample is small (20) and was recruited among the authors' acquaintances, so it is skewed towards young people (75% aged 18–34) and may be more favourable to the project than the general population. Results are descriptive only and are not generalised.
+
+## Interviews
+
+`interviews/interview-guide.md` contains the interview guide (assumptions A1–A5, five respondent profiles, consent text, 19 questions, note template and summary table). Anonymised notes `P1.md`–`P5.md` will be added after the interviews; recordings are not stored in the repository.
