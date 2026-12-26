@@ -11,6 +11,7 @@ Example:
 from __future__ import annotations
 
 import argparse
+import csv
 import datetime as dt
 import json
 import time
@@ -18,6 +19,7 @@ from pathlib import Path
 
 import joblib
 import numpy as np
+import sklearn
 import pandas as pd
 from sklearn.base import clone
 from sklearn.model_selection import StratifiedKFold, cross_val_score
@@ -103,13 +105,32 @@ def run(args) -> dict:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     joblib.dump(fm, out / "model.joblib")
-    report = {"model_version": version, "selected_model": best, "data": manifest, "models": results,
+    report = {"model_version": version, "scikit_learn": sklearn.__version__, "selected_model": best, "data": manifest, "models": results,
               "rq1_comparison_with_baselines": comparison, "rq2_external": external,
               "inference_ms_per_message_cpu": round(latency_ms, 3),
               "rq1_hypothesis_met": bool(results[best]["test"]["f1_macro"] >= 0.85 and results[best]["test"]["fpr"] <= 0.05
                                          and all(c["better"] for c in comparison.values()))}
     (out / "metrics.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    append_history(out / "history.csv", report)
     return report
+
+
+def append_history(path: Path, report: dict) -> None:
+    """Add one line per training run, so that earlier results stay visible after the model is replaced."""
+    best = report["models"][report["selected_model"]]
+    ext = report["rq2_external"] or {}
+    row = {"model_version": report["model_version"], "selected_model": report["selected_model"],
+           "train_size": report["data"]["split"]["train"], "spam_policy": report["data"]["spam_policy"],
+           "threshold_suspicious": best["thresholds"]["suspicious"], "threshold_fraudulent": best["thresholds"]["fraudulent"],
+           "cv_f1_macro": best["cv_f1_macro_mean"], "test_f1_macro": best["test"]["f1_macro"],
+           "test_recall": best["test"]["recall"], "test_fpr": best["test"]["fpr"], "d3_recall": ext.get("recall_d3", ""),
+           "rq1_hypothesis_met": report["rq1_hypothesis_met"]}
+    new = not path.exists()
+    with open(path, "a", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=list(row))
+        if new:
+            w.writeheader()
+        w.writerow(row)
 
 
 def main(argv=None) -> None:

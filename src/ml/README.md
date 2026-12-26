@@ -16,7 +16,7 @@ It implements the data preparation from `docs/dataset-plan.md`, the evaluation p
 | Inference API: `POST /predict`, `GET /healthz` | `fraudguard_ml/service.py` |
 | Manual relabelling of source spam, agreement (kappa) | `fraudguard_ml/relabel.py` |
 | Dataset download and checksums | `scripts/download_data.py` |
-| Automated tests (27) | `tests/` |
+| Automated tests (28) | `tests/` |
 
 ## Run on a new machine (one command)
 
@@ -29,7 +29,7 @@ powershell -ExecutionPolicy Bypass -File run_training.ps1    # Windows
 The script creates `.venv`, installs the requirements, runs the tests, downloads D1–D3 with
 `scripts/download_data.py` (files that cannot be downloaded automatically are listed with the official page;
 save them into `data/raw/` and run again), then trains and evaluates. Output: `artifacts/metrics.json`
-(commit it as evidence), `artifacts/model.joblib` (not committed), `artifacts-train.log`.
+(commit it as evidence), `artifacts/model.joblib` (the current model, committed), `artifacts/history.csv` (one line per training run), `artifacts-train.log`.
 
 ## Relabelling source spam (optional, improves the fraud class)
 

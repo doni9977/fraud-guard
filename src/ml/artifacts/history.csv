@@ -1,0 +1,2 @@
+model_version,selected_model,train_size,spam_policy,threshold_suspicious,threshold_fraudulent,cv_f1_macro,test_f1_macro,test_recall,test_fpr,d3_recall,rq1_hypothesis_met
+logreg_tfidf-20261227-001420,logreg_tfidf,3718,exclude (not yet relabelled),0.6,0.7,0.984,0.9857,0.9483,0.0,0.6789,False

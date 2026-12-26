@@ -26,4 +26,4 @@ REL=""
 python -m fraudguard_ml.train --d1 data/raw/Dataset_5971.csv --d2 data/raw/SMSSpamCollection $D3 $REL --out artifacts \
   2>&1 | tee artifacts-train.log
 
-echo "== Done: artifacts/metrics.json (commit it), artifacts/model.joblib (do not commit)"
+echo "== Done: artifacts/metrics.json , artifacts/model.joblib, artifacts/history.csv (commit all three)"

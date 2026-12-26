@@ -199,7 +199,7 @@ scratch/
 ~$*.xlsx
 ~$*.pptx
 
-# ML service: model files and local environment (metrics.json is committed)
-src/ml/artifacts/*.joblib
+# ML service: only the current released model is committed (small, needed for deployment)
+!src/ml/artifacts/model.joblib
 src/ml/.venv/
 src/ml/artifacts-train.log
