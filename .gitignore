@@ -198,3 +198,8 @@ scratch/
 ~$*.docx
 ~$*.xlsx
 ~$*.pptx
+
+# ML service: model files and local environment (metrics.json is committed)
+src/ml/artifacts/*.joblib
+src/ml/.venv/
+src/ml/artifacts-train.log
