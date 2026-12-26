@@ -1,7 +1,10 @@
 # Full ML run on Windows (PowerShell). Run from src\ml:  powershell -ExecutionPolicy Bypass -File run_training.ps1
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
-if (-not (Test-Path .venv)) { py -3 -m venv .venv }
+if (-not (Test-Path .venv\Scripts\python.exe)) {
+    if ($env:FRAUDGUARD_PYTHON) { & $env:FRAUDGUARD_PYTHON -m venv .venv } else { py -3 -m venv .venv }
+    if ($LASTEXITCODE -ne 0) { Write-Host "Python 3.10+ is required."; exit 1 }
+}
 .\.venv\Scripts\Activate.ps1
 python -m pip install -q --upgrade pip
 pip install -q -r requirements.txt; if ($LASTEXITCODE -ne 0) { exit 1 }
