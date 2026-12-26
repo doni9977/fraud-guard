@@ -16,7 +16,6 @@ import json
 import re
 import sys
 import urllib.error
-import urllib.parse
 import urllib.request
 import zipfile
 from datetime import datetime, timezone
@@ -29,7 +28,8 @@ D1_PAGE = "https://data.mendeley.com/datasets/f45bkkt8pr/1"
 D1_API = "https://data.mendeley.com/public-api/datasets/f45bkkt8pr/files?folder_id=root&version=1"
 D2_PAGE = "https://archive.ics.uci.edu/dataset/228/sms+spam+collection"
 D2_ZIP = "https://archive.ics.uci.edu/static/public/228/sms+spam+collection.zip"
-D3_PAGE = "https://smishtank.com/dataset"
+D3_PAGE = "https://smishtank.com/dataset"  # opens only from the menu of the site (Dataset -> Download CSV)
+D3_CSV = "https://smishtank.com/analysisdataset.csv"
 
 TARGETS = {
     "D1": ("Dataset_5971.csv", D1_PAGE),
@@ -62,14 +62,20 @@ def download_d2() -> Path:
 
 def download_d1() -> Path:
     files = json.loads(get(D1_API))
-    csvs = [f for f in files if f.get("filename", "").lower().endswith(".csv")]
-    if not csvs:
-        raise RuntimeError(f"no CSV in the Mendeley file list: {[f.get('filename') for f in files]}")
-    f = max(csvs, key=lambda x: x.get("size", 0))
+    names = [f.get("filename", "") for f in files]
+    f = next((f for f in files if re.fullmatch(r"dataset_5971\.(csv|zip)", f.get("filename", "").lower())), None)
+    if f is None:
+        raise RuntimeError(f"no Dataset_5971 file in the Mendeley file list: {names}")
     url = f.get("content_details", {}).get("download_url")
     if not url:
         raise RuntimeError("Mendeley API returned no download_url")
     data = get(url)
+    if f["filename"].lower().endswith(".zip"):  # the CSV is published inside an archive
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            inner = next((n for n in z.namelist() if n.lower().endswith("dataset_5971.csv")), None)
+            if inner is None:
+                raise RuntimeError(f"no Dataset_5971.csv in the archive: {z.namelist()}")
+            data = z.read(inner)
     header = data[:200].decode("utf-8", errors="replace").lower()
     if "label" not in header or "text" not in header:
         raise RuntimeError(f"{f['filename']} has no LABEL/TEXT header")
@@ -79,14 +85,10 @@ def download_d1() -> Path:
 
 
 def download_d3() -> Path:
-    html = get(D3_PAGE).decode("utf-8", errors="replace")
-    links = re.findall(r'href="([^"]+\.(?:csv|xlsx|json)(?:\?[^"]*)?)"', html, flags=re.I)
-    if not links:
-        raise RuntimeError("no CSV/XLSX link found on the Smishtank dataset page (it may need a browser)")
-    url = urllib.parse.urljoin(D3_PAGE, links[0])
-    data = get(url)
-    ext = Path(urllib.parse.urlparse(url).path).suffix.lower()
-    out = RAW / ("smishtank" + ext)
+    data = get(D3_CSV)
+    if "maintext" not in data[:400].decode("utf-8", errors="replace").lower():
+        raise RuntimeError("unexpected D3 format")
+    out = RAW / "smishtank.csv"
     out.write_bytes(data)
     return out
 

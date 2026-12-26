@@ -39,9 +39,10 @@ def test_split_is_stratified_and_reproducible():
 def test_load_d3_accepts_csv_and_xlsx(tmp_path):
     import pandas as pd
     from fraudguard_ml.data import load_d3
-    df = pd.DataFrame({"MainText": ["x"], "Message": ["Your parcel is held, pay at http://a.example"]})
+    df = pd.DataFrame({"Fulltext": ["Text Message\nThu, 19:10\nYour parcel is held", "Today 9:00"],
+                       "MainText": ["Your parcel is held, pay at http://a.example", None]})
     df.to_csv(tmp_path / "s.csv", index=False)
     df.to_excel(tmp_path / "s.xlsx", index=False)
     for f in ("s.csv", "s.xlsx"):
         out = load_d3(tmp_path / f)
-        assert out["label"].tolist() == [1] and "parcel" in out["text"][0]
+        assert out["label"].tolist() == [1] and out["text"][0].startswith("Your parcel")

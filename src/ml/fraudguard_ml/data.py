@@ -57,10 +57,14 @@ def load_d3(path: Path) -> pd.DataFrame:
         df = pd.read_json(path)
     else:
         df = pd.read_csv(path, encoding="utf-8", encoding_errors="replace")
-    text_col = next((c for c in df.columns if str(c).strip().lower() in {"text", "message", "body", "msg", "sms", "message_text", "content"}), None)
+    # The official file has "Fulltext" (screen text with date and header lines) and "MainText" (the message itself).
+    names = {str(c).strip().lower(): c for c in df.columns}
+    text_col = next((names[n] for n in ("maintext", "text", "message", "body", "msg", "sms", "content") if n in names), None)
     if text_col is None:
         raise ValueError(f"D3 needs a text column, got {list(df.columns)}")
-    return pd.DataFrame({"text": df[text_col].astype(str), "label": 1, "source": "D3"})
+    text = df[text_col].dropna().astype(str).str.strip()
+    text = text[text != ""].reset_index(drop=True)
+    return pd.DataFrame({"text": text, "label": 1, "source": "D3"})
 
 
 def apply_label_policy(df: pd.DataFrame, spam_policy: str = "exclude", relabels: pd.DataFrame | None = None) -> pd.DataFrame:
