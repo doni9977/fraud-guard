@@ -8,7 +8,7 @@ The script writes `data/raw/MANIFEST.json` with the size and SHA-256 of each fil
 |---|---|---|---|---|
 | D1 | SMS Phishing Dataset for Machine Learning and Pattern Recognition (Mishra & Soni, 2022) | https://data.mendeley.com/datasets/f45bkkt8pr/1 | CC BY 4.0 | `Dataset_5971.csv` (columns LABEL, TEXT, ...) |
 | D2 | SMS Spam Collection (Almeida & Gómez Hidalgo, 2011) | https://archive.ics.uci.edu/dataset/228/sms+spam+collection | CC BY 4.0 | `SMSSpamCollection` (tab-separated) |
-| D3 | Smishing Dataset I, Smishtank.com (Timko & Rahman, 2024) | https://smishtank.com | to be confirmed with the authors | `smishtank.csv` or `smishtank.xlsx` (text column) |
+| D3 | Smishing Dataset I, Smishtank.com (Timko & Rahman, 2024) | https://smishtank.com, menu Dataset | to be confirmed with the authors | `smishtank.csv` or `smishtank.xlsx` (text column) |
 
 Relabelled source spam (guideline codes F1–F4 / N1–N3 / U in `docs/dataset-plan.md`) goes to
 `data/relabels.csv` with columns `text_sha256,label` (0 or 1; U rows are left out). This file contains no
