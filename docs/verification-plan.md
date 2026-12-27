@@ -18,7 +18,7 @@ The baselines, metrics and procedure are defined in sections 2.3–2.6; the data
 ### 2.1 Dataset
 - Training/validation/test split: 70/15/15, stratified by class, fixed random seed (42) so results can be reproduced
 - Cross-validation: 5-fold stratified on the training part
-- Dataset sources: public datasets (UCI SMS Spam Collection, a public smishing dataset), supplemented with manually collected and anonymised samples. The dataset description (each source, its licence, class balance and labelling procedure) is planned and will be added with the dataset itself under `src/ml/data/`; it is not in the repository yet.
+- Dataset sources: public datasets (UCI SMS Spam Collection, a public smishing dataset), supplemented with manually collected and anonymised samples. Sources, licences and the labelling procedure are described in `docs/dataset-plan.md`; class balance and checksums are in `src/ml/artifacts/metrics.json`. The data files themselves are not committed.
 - The test split is used only once, for the final comparison of models
 
 ### 2.2 Labels and the three risk classes
@@ -115,8 +115,8 @@ Load tests run against the deployed staging environment (Render free tier for ba
 | ML Model | Macro F1-score ≥ 0.85 on the test split; better than both baselines | Partly met: F1 0.9769; better than the keyword rules, difference from Naive Bayes not significant (`src/ml/README.md`) |
 | API | p95 latency ≤ 2s, ≥100 concurrent users | Preliminary, one computer, 27 Dec 2026: 100 users for 20 s, 152 requests/s, 0 errors, p95 171 ms. Staging test pending |
 | Frontend | SUS score ≥ 70, 100% task completion | Pending |
-| Integration | All E2E scenarios pass | Pending |
+| Integration | All E2E scenarios pass | Partly: API, database and frontend tests pass in CI (27 Dec 2026); the ML service is replaced by a stub there, and a run against the real services was done locally with the Postman collection |
 | Accounts | Passwords stored only as hashes; expired, forged and closed sessions refused; nobody sees the data of someone else (AT-19) | Met in automated tests, 27 Dec 2026 |
-| Channel adapters | Telegram bot and Android SMS app each pass the ingestion test, including duplicate delivery and ML timeout; the test adapter flow passes in CI | Pending |
-| Notifications | High-risk messages produce a clear warning; original messages are never deleted or blocked | Pending |
+| Channel adapters | Telegram bot and Android SMS app each pass the ingestion test, including duplicate delivery and ML timeout; the test adapter flow passes in CI | Ingestion tests pass; adapters pending (T10, T11) |
+| Notifications | High-risk messages produce a clear warning; original messages are never deleted or blocked | Met in the web application; bot and SMS app pending |
 | Security | 0 critical/high vulnerabilities | Pending |

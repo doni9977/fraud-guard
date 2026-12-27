@@ -43,7 +43,8 @@ Details: `verification-plan.md`, section 1.1.
 The project was planned for two developers. To keep it feasible for one developer:
 - **Kept:** Must FR-01, FR-02, FR-03; Should FR-04 (history), FR-05 (public API), FR-11 (ingestion), FR-12 (risk warning); all success criteria in section 6.
 - **Channels:** both adapters are kept: a Telegram bot adapter and an Android SMS app (prototype, installed from an APK). The web flow is the guaranteed MVP and does not depend on them.
-- **Deferred (only if time remains):** Could FR-06 (accounts), FR-07 (feedback), FR-08 (dashboard), FR-09 (Russian/Kazakh), FR-10 (batch upload); DistilBERT comparison.
+- **Deferred (only if time remains):** Could FR-09 (Russian/Kazakh), FR-10 (batch upload); DistilBERT comparison.
+- **Changed on 27 December 2026:** Could FR-06 (accounts), FR-07 (feedback) and FR-08 (dashboard) were deferred at first and are now implemented. To be agreed with the supervisor.
 
 ## 5. Agreed MVP
 Web flow: paste message -> ML classification (Safe / Suspicious / Fraudulent) -> confidence + detected indicators (or "none found") + safety advice -> saved in history. Must-have requirements FR-01, FR-02, FR-03 (see `requirements.md`).
