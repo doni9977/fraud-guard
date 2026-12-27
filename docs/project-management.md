@@ -16,7 +16,7 @@ Contributions of Abdikasym Nurbakyt before the change (as recorded in Git and Yo
 ## 2. Project Management Tools
 - **Version Control**: GitHub ([fraud-guard](https://github.com/doni9977/fraud-guard))
 - **Task Tracking**: YouTrack project DIP — https://fg-diploma.youtrack.cloud/projects/DIP
-- **Communication**: Telegram group + weekly in-person/online meetings with supervisor
+- **Communication**: Microsoft Teams with the supervisor (requests and answers are recorded in `supervisor-feedback.md`)
 - **Documentation**: Markdown files in /docs directory
 - **Design**: Figma (for UI/UX mockups)
 
@@ -60,7 +60,6 @@ flowchart LR
 ```
 
 ## 8. Communication Plan
-- **Weekly supervisor meetings**: Progress review, architectural decisions, blocker resolution
-- **Daily team sync**: Brief status update via Telegram
-- **Code reviews**: All pull requests reviewed before merging
+- **Supervisor**: progress review, architectural decisions and scope changes in Microsoft Teams; no answer since the request of 11 December 2026
+- **Code reviews**: the author checks each pull request against its acceptance criteria, and CI must pass before merging
 - **Documentation reviews**: Shared Google Drive / GitHub for collaborative editing

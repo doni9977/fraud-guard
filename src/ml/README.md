@@ -106,5 +106,5 @@ made after the first test and Smishtank results were known, so both runs must be
 - Source "spam" messages are **excluded** until they are relabelled with the guideline (`--relabels`), because
   promotional spam is not fraud.
 - The training data has very few legitimate service messages (banks, deliveries), so false alarms on them are likely.
-- `artifacts/` and `data/raw/` are not committed (`.gitignore`): model files and raw data are rebuilt from the
-  sources and checksums.
+- `data/raw/` is not committed: raw data is downloaded again and compared by checksum. The current model and its metrics in
+  `artifacts/` are committed.
