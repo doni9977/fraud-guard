@@ -1,6 +1,6 @@
 # Dataset and Classification Task Definition
 
-Status: **planned**. No dataset files are in the repository yet. This document fixes the methodological decisions requested by the committee (feedback item 2, prob-period-1). The data files, their checksums and the final counts will be added under `src/ml/data/` when the data is downloaded and checked.
+Status: **D1–D3 downloaded, first models trained** (counts, checksums and results: `src/ml/artifacts/metrics.json`); manual relabelling of source spam and the agreement study are pending. Dataset files are not committed. This document fixes the methodological decisions requested by the committee (feedback item 2, prob-period-1).
 
 ## 1. Prediction task
 

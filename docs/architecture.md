@@ -107,7 +107,7 @@ The system is decomposed into four discrete functional domains: the Client Prese
 - **`API Key Check`:** Validates the API key of the Telegram bot adapter and the Android SMS app on the ingestion endpoint. Web analysis needs no account in the MVP; JWT authentication is added only together with user accounts (FR-6, Could).
 - **`ML Client`:** Dedicated internal HTTP client responsible for communicating with the Python ML microservice, featuring automated timeouts, connection pooling, and circuit breaker policies.
 - **`Database Repository`:** Data abstraction layer implementing repository patterns for PostgreSQL queries using parameterized SQL or ORM constructs to prevent SQL injection.
-- **`Rate Limiter`:** In-memory token-bucket middleware (100 requests per minute per IP, NFR-4) preventing volumetric request abuse and denial-of-service threats.
+- **`Rate Limiter`:** In-memory sliding-window middleware (100 requests in any minute per IP, NFR-4) preventing volumetric request abuse and denial-of-service threats.
 - **`Message Ingestion API`:** Protected endpoint accepting normalized payloads from the Android SMS app and the Telegram bot adapter; `(source, message_id)` makes repeated deliveries idempotent.
 - **`Risk Policy`:** Maps the fraud probability to Safe / Suspicious / Fraudulent with the thresholds of the current model version and builds the warning, without deleting or blocking the original message.
 
@@ -121,7 +121,7 @@ The system is decomposed into four discrete functional domains: the Client Prese
 ### 4.4 Database (PostgreSQL)
 - **`users` Table (Could):** User credentials with hashed passwords and roles; added only with FR-6.
 - **`model_versions` Table:** Version, algorithm, the two risk thresholds fixed on the validation split, and test metrics; every analysis references the version that produced it.
-- **`analyses` Table:** Central audit log recording source metadata, optional redacted previews or hashes, classification verdicts, confidence probabilities, response latency, and associated user IDs. Full private message bodies are not retained by default. `(source, external_msg_id)` is unique, so a repeated delivery from a channel does not create a second record.
+- **`analyses` Table:** Central audit log recording source metadata, optional redacted previews or hashes, classification verdicts, confidence probabilities, response latency, and associated user IDs. Full private message bodies are not retained by default. `(channel_connection_id, external_msg_id)` is unique, so a repeated delivery from a channel does not create a second record and equal identifiers from two phones do not collide.
 - **`feedback` Table (Could):** Human-in-the-loop annotations linked to `analyses`, capturing whether the user agreed with the classification, corrected labels, and submitted commentary.
 - **`channel_connections` Table:** One record per adapter instance (the Telegram bot or an installed SMS app): channel type, name, hashed API key, status and last activity.
 

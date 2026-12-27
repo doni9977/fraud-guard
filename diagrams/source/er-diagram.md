@@ -13,17 +13,21 @@ erDiagram
     ANALYSES {
         uuid id PK
         varchar source "web | telegram | sms"
-        varchar external_msg_id "null for web; UNIQUE with source"
+        varchar external_msg_id "null for web; UNIQUE with connection"
         uuid channel_connection_id FK "null for web"
-        varchar session_id "browser session for web history"
-        uuid user_id FK "null in MVP"
+        uuid session_id "browser session for web history"
+        uuid user_id FK "(Could)"
         varchar model_version FK
         decimal p_fraud "0.0000 - 1.0000"
         varchar classification "safe | suspicious | fraudulent"
-        jsonb indicators "type, title, evidence, severity"
+        jsonb indicators "type, title, masked evidence, severity"
+        jsonb top_terms "term, weight"
+        varchar language "chosen by the user"
+        boolean language_supported "false: scored by rules only"
         varchar message_hash "SHA-256, no raw text"
         varchar redacted_preview "first 80 chars, links and numbers masked"
         int processing_time_ms
+        timestamptz received_at "channels only"
         timestamptz created_at
     }
 
@@ -33,7 +37,7 @@ erDiagram
         decimal threshold_suspicious "fixed on validation split"
         decimal threshold_fraudulent "fixed on validation split"
         jsonb test_metrics "precision, recall, F1, FPR"
-        timestamptz trained_at
+        timestamptz registered_at
     }
 
     CHANNEL_CONNECTIONS {
@@ -47,9 +51,9 @@ erDiagram
     }
 
     FEEDBACK {
-        uuid id PK "(Could)"
-        uuid analysis_id FK
-        uuid user_id FK
+        uuid id PK
+        uuid analysis_id FK "UNIQUE, a new report replaces the old one"
+        uuid user_id FK "(Could)"
         varchar correct_label
         text comment
         timestamptz created_at
@@ -64,8 +68,8 @@ erDiagram
     }
 ```
 
-**Constraints.** `UNIQUE (source, external_msg_id)` makes channel delivery idempotent. Every analysis references the model version that produced it, so stored results can be reproduced with the same thresholds.
+**Constraints.** `UNIQUE (channel_connection_id, external_msg_id)` makes channel delivery idempotent; it is scoped to the connection because two phones may use the same SMS identifier. Every analysis references the model version that produced it, so stored results can be reproduced with the same thresholds.
 
 **Privacy (NFR-6).** The raw message text is not stored: only its SHA-256 hash and a short preview in which links, phone numbers and digits are masked. API keys are stored as hashes.
 
-**Deferred.** `users` and `feedback` belong to FR-6 and FR-7 (Could). Until then `user_id` stays empty and web history is linked to the browser session.
+**Deferred.** `users` and the `user_id` columns belong to FR-6 (Could) and are not created yet; web history is linked to the browser session. The exported pictures in `diagrams/exports` show the design version of this diagram.

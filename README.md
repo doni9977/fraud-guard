@@ -2,7 +2,7 @@
 
 [![Academic Status](https://img.shields.io/badge/Status-Analysis_%26_Design_(Pre--defense_1)-blue.svg)](#current-status--milestones)
 [![University Group](https://img.shields.io/badge/Group-SE--2406-emerald.svg)](#project-team--academic-supervision)
-[![Go Version](https://img.shields.io/badge/Go-1.21+-00ADD8?logo=go&logoColor=white)](#technologies--tools)
+[![Go Version](https://img.shields.io/badge/Go-1.27+-00ADD8?logo=go&logoColor=white)](#technologies--tools)
 [![Python Version](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)](#technologies--tools)
 [![React](https://img.shields.io/badge/Frontend-React_%2B_TypeScript-61DAFB?logo=react&logoColor=black)](#technologies--tools)
 [![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL-4169E1?logo=postgresql&logoColor=white)](#technologies--tools)
@@ -104,9 +104,9 @@ The system follows a modular microservice-inspired architecture, separating clie
 
 - **Completed**: Pre-defense 1 (analysis and design, tag `pre-defense-1`); PA1 of the Capstone course (tag `pa1`).
 - **Current stage**: readiness evaluation (Pre-defense 2, December–January).
-- **Done**: requirements, architecture and diagrams, dataset plan, frontend with a mock API.
-- **In progress**: dataset preparation and ML baseline (DIP-14, DIP-15), Go backend and PostgreSQL schema (DIP-17, DIP-18), ML service (DIP-16).
-- **Next**: ingestion API, Telegram bot adapter and Android SMS app, deployment and CI.
+- **Done**: requirements, architecture and diagrams, dataset plan, ML model trained on public datasets, ML service, Go backend with PostgreSQL and the ingestion API, frontend connected to the backend.
+- **In progress**: manual relabelling of source spam (`docs/dataset-plan.md`), CI workflow (written, not yet run on GitHub).
+- **Next**: Telegram bot adapter and Android SMS app, deployment.
 
 ---
 
@@ -120,10 +120,11 @@ The system follows a modular microservice-inspired architecture, separating clie
 │   └── exports/              # Generated diagram exports
 ├── docs/                     # Diploma documentation, requirements specs, and academic reports
 ├── src/
-│   ├── frontend/             # EXISTS: React + TypeScript SPA (Vite, Tailwind, mock API)
-│   ├── backend/              # PLANNED: Go RESTful API service (Gin, database migrations)
-│   └── ml/                   # PLANNED: Python NLP models, preprocessing and inference service
-├── tests/                    # PLANNED: integration, end-to-end and performance suites
+│   ├── frontend/             # React + TypeScript SPA (Vite, Tailwind); can also run on a mock API
+│   ├── backend/              # Go REST API (Gin, PostgreSQL, embedded migrations, OpenAPI)
+│   └── ml/                   # Python: datasets, training, evaluation and inference service
+├── scripts/dev.ps1           # Starts the whole platform on Windows
+├── docker-compose.yml        # Database, ML service and backend in Docker
 ├── .gitignore                # Comprehensive Git ignore rules for Go, Python, Node.js, and OS files
 └── README.md                 # Project documentation and repository entry point
 ```
@@ -145,39 +146,54 @@ The system follows a modular microservice-inspired architecture, separating clie
 
 ## 10. Getting Started & Setup Guide
 
-> [!NOTE]
-> Implemented so far: the **frontend** (`src/frontend`) runs against an in-browser mock of the API contract in [`docs/prototype.md`](./docs/prototype.md). The Go backend, ML service and database are planned and not yet in the repository. Mock responses are demo values, not model output.
-
 ### Prerequisites
-- Node.js 18+ & npm (frontend)
-- Go 1.21+ (backend, planned)
-- Python 3.10+ (ML service, planned)
-- PostgreSQL 15+ (planned)
+- Go 1.27+, Node.js 20+ and npm, Python 3.10+, PostgreSQL 15+ (or Docker for everything except the frontend)
 
-### Frontend: run, test, build
+### 1. Train the model (once)
+```powershell
+cd src/ml
+powershell -ExecutionPolicy Bypass -File run_training.ps1    # Windows; run_training.sh on macOS / Linux
+```
+The script downloads the datasets, runs the tests and writes `artifacts/model.joblib` and `artifacts/metrics.json`.
 
-```bash
-cd src/frontend
-cp .env.example .env      # keep VITE_USE_MOCK=true until the backend exists
-npm install
-npm run dev               # http://localhost:5173
-npm test                  # unit and flow tests (Vitest + Testing Library)
-npm run lint              # ESLint
-npm run typecheck         # TypeScript
-npm run build             # production build to dist/
+### 2. Start the platform
+**Windows, one command.** Starts PostgreSQL, the ML service, the backend and the frontend, and opens http://localhost:5173. The first run creates a local database and `config/.env`. Ctrl+C stops everything.
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/dev.ps1
 ```
 
-`VITE_USE_MOCK=true` serves responses from MSW, following `POST /api/v1/analyze` and `POST /api/v1/feedback`. Set it to `false` and point `VITE_API_URL` at the backend to use the real API.
+**Docker.** `POSTGRES_PASSWORD=... docker compose up --build` starts the database, the ML service and the backend; start the frontend as shown below.
+
+**By hand:**
+```bash
+cd src/ml && uvicorn fraudguard_ml.service:app --port 8000
+cd src/backend && DATABASE_URL=postgres://... go run ./cmd/api      # settings: config/.env.example
+cd src/frontend && cp .env.example .env && npm ci && npm run dev
+```
+
+### 3. Tests
+```bash
+cd src/ml && pytest
+cd src/backend && TEST_DATABASE_URL=postgres://... go test ./...    # without the variable the database tests are skipped
+cd src/frontend && npm test && npm run lint && npm run build
+```
+
+### API
+The contract is `src/backend/internal/api/openapi.yaml`, served at `/api/v1/openapi.yaml`. Channel adapters need an API key:
+```bash
+go run ./cmd/api apikey create telegram "My bot"      # prints the key once; only its hash is stored
+go run ./cmd/api apikey revoke <connection id>
+```
+
+### Frontend without the backend
+`VITE_USE_MOCK=true` in `src/frontend/.env` serves demo answers in the browser. They come from a keyword heuristic, not from the model, and the interface says *Demo mode*.
 
 The frontend follows the Figma screens saved in [`docs/figma`](./docs/figma). Implemented pages: Overview, Analyze Message (with the analyzing state), Analysis Result, Analysis History (search, filters, pagination, CSV export), Connected Sources, API Documentation, and Settings & Privacy. The interface is available in English, Russian and Kazakh.
 
 What is real and what is not yet:
-- **Works now:** input validation, result page with risk scale and indicators, local history, notifications for high-risk results, report of incorrect results, language switch, profile and privacy settings, deletion of stored metadata.
-- **Demo only:** in mock mode the classification comes from a keyword heuristic (`src/frontend/src/mocks/fixtures.ts`), not from the ML model, and the UI says so. Statistics on the Overview page are calculated from analyses stored in the browser.
-- **Planned:** SMS and Telegram sources, user accounts, `GET /api/v1/analyses`, Telegram notifications. These are shown as *Planned* in the interface.
-
-### Instructions
-Run commands for the backend, the ML service and the channel adapters will be added when these parts are implemented. The frontend can already be run as described above.
+- **Works now:** analysis by the trained model with indicators and the words behind the result, history stored on the server per browser session, reports of incorrect results, deletion of all stored data, ingestion API with API keys and idempotent delivery, rate limiting, notifications for high-risk results, three interface languages.
+- **Limited:** the model is trained on English messages only. Messages in Russian and Kazakh are scored by the indicator rules, the interface says so, and the quality of these results has not been measured.
+- **Planned:** Telegram bot and Android SMS app (the API for them exists), user accounts, Telegram notifications. These are shown as *Planned* in the interface.
 
 ---
 

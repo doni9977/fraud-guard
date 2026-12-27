@@ -112,8 +112,8 @@ Load tests run against the deployed staging environment (Render free tier for ba
 ## 7. Acceptance Criteria Summary
 | Component | Criterion | Status |
 |---|---|---|
-| ML Model | Macro F1-score ≥ 0.85 on the test split; better than both baselines | Pending |
-| API | p95 latency ≤ 2s, ≥100 concurrent users | Pending |
+| ML Model | Macro F1-score ≥ 0.85 on the test split; better than both baselines | Partly met: F1 0.9769; better than the keyword rules, difference from Naive Bayes not significant (`src/ml/README.md`) |
+| API | p95 latency ≤ 2s, ≥100 concurrent users | Preliminary, one computer, 27 Dec 2026: 100 users for 20 s, 152 requests/s, 0 errors, p95 171 ms. Staging test pending |
 | Frontend | SUS score ≥ 70, 100% task completion | Pending |
 | Integration | All E2E scenarios pass | Pending |
 | Channel adapters | Telegram bot and Android SMS app each pass the ingestion test, including duplicate delivery and ML timeout; the test adapter flow passes in CI | Pending |

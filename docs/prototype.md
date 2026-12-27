@@ -138,7 +138,9 @@ The numbers on the screens are demo values for the layout, not real statistics o
 
 ## 6. API Interface (for programmatic access)
 
-The examples below show the planned contract. The response values are illustrative, not model output.
+The full contract is `src/backend/internal/api/openapi.yaml`. The response values below are illustrative, not model output.
+
+The web form sends a random `X-Session-ID` (UUID) that links analyses to the history of the browser. `GET /api/v1/analyses` returns this history, `DELETE /api/v1/analyses` removes it.
 
 ### Analyze a message from the web form
 ```json
@@ -168,11 +170,15 @@ Content-Type: application/json
     "title": "High-risk message detected",
     "text": "Do not open links or share personal information."
   },
+  "top_terms": [{"term": "gift", "weight": 0.41}],
   "source": "web",
+  "language_supported": true,
   "model_version": "baseline-0.1",
   "processing_time_ms": 120
 }
 ```
+
+`confidence` is the position on the risk scale, where the thresholds of the model version correspond to 0.30 and 0.70; for `safe` it is one minus the position. `language_supported` is `false` when the model was not trained on the language and only the indicator rules were used.
 
 ### Message from an external channel
 ```json
