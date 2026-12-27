@@ -23,12 +23,8 @@
     "skip": "Skip to content",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
-    "breadcrumb": "Breadcrumb"
-  },
-  "user": {
-    "defaultName": "FraudGuard user",
-    "accountType": "Student account",
-    "openSettings": "Open settings"
+    "breadcrumb": "Breadcrumb",
+    "admin": "Admin Dashboard"
   },
   "language": {
     "label": "Interface language",
@@ -46,7 +42,7 @@
     "empty": "No notifications yet. High-risk results appear here.",
     "markAll": "Mark all as read",
     "highRisk": "High-risk message detected",
-    "body": "{{source}} · confidence {{confidence}}%",
+    "body": "{{source}} · risk {{risk}}%",
     "browserTitle": "FraudGuard: high-risk message",
     "browserBody": "Do not open links or share personal information."
   },
@@ -56,14 +52,13 @@
     "cta": "Analyze a message",
     "stats": {
       "analyzed": "Messages analyzed",
-      "analyzedHint": "This month",
       "highRisk": "High-risk messages",
-      "highRiskHint": "Requires attention",
-      "avgConfidence": "Average confidence",
-      "avgConfidenceHint": "Model confidence",
       "sources": "Connected sources",
-      "sourcesHint": "No sources connected yet",
-      "noData": "—"
+      "sourcesHint": "Active now",
+      "period": "Last 30 days",
+      "avgRisk": "Average risk",
+      "avgRiskHint": "All stored analyses",
+      "sourcesGuest": "Available with an account"
     },
     "statsNote": "Statistics are calculated from the latest 50 analyses of this browser.",
     "quick": {
@@ -82,7 +77,8 @@
       "subtitle": "Your latest message assessments.",
       "viewAll": "View all",
       "empty": "No analyses yet. Paste a message above to get started."
-    }
+    },
+    "statsNoteAccount": "Statistics cover all analyses of your account, including connected sources."
   },
   "analyze": {
     "title": "Analyze a Message",
@@ -137,11 +133,31 @@
     "empty": "Enter a message to analyze.",
     "too_long": "The message is longer than 10,000 characters.",
     "consent": "Confirm that you have permission to analyze this message.",
-    "rate_limited": "Too many requests. Please wait a minute and try again.",
-    "timeout": "The analysis took too long. Please try again.",
+    "timeout": "The server did not answer in time. Please try again.",
     "network": "Could not reach the server. Check your connection.",
     "server": "The service is temporarily unavailable. Please try again later.",
-    "bad_request": "The message could not be analyzed. Please check it and try again."
+    "bad_request": "The server did not accept the request. Check the data and try again.",
+    "rate_limited_one": "Too many requests. Please wait a minute and try again.",
+    "rate_limited_other": "Too many requests. Please wait {{count}} minutes and try again.",
+    "code": {
+      "invalid_message": "The message could not be analyzed. Please check it and try again.",
+      "invalid_email": "Enter a valid email address.",
+      "invalid_password": "The password must have 8 to 128 characters.",
+      "common_password": "This password is easy to guess. Choose another one.",
+      "invalid_name": "The name is empty, too long or contains characters that are not allowed.",
+      "invalid_token": "The link is wrong, expired or was already used. Request a new one.",
+      "invalid_credentials": "The email or the password is wrong.",
+      "unauthorized": "Your session has ended. Sign in again.",
+      "session_expired": "Your session has ended. Sign in again.",
+      "wrong_password": "The current password is wrong.",
+      "admin_only": "Only an administrator may do this.",
+      "unknown_origin": "The server does not accept this website address. Check CORS_ORIGIN in config/.env.",
+      "email_taken": "An account with this email already exists. Sign in or recover the password.",
+      "too_many_connections": "An account can have at most 10 active sources. Disconnect one first.",
+      "connection_not_found": "The source was not found.",
+      "analysis_not_found": "This analysis was not found. It may have been deleted.",
+      "not_found": "The server does not know this request. Its version is probably old: restart the backend."
+    }
   },
   "classification": {
     "safe": "Safe",
@@ -192,7 +208,6 @@
       "safe": "No strong signs of fraud were found."
     },
     "sub": "Automated risk assessment based on message content and context.",
-    "confidence": "Model confidence",
     "risk": {
       "high": "High risk",
       "medium": "Elevated risk",
@@ -233,13 +248,16 @@
       "language": "Language",
       "time": "Processing time",
       "timeValue": "{{value}} seconds",
-      "model": "Model"
+      "model": "Model",
+      "confidence": "Model confidence in the class",
+      "rulesOnly": "rules only"
     },
     "actions": {
       "title": "Next actions",
       "another": "Analyze another message",
       "report": "Report incorrect result",
-      "history": "View in history"
+      "history": "View in history",
+      "delete": "Delete this analysis"
     },
     "original": {
       "eyebrow": "Original content",
@@ -248,7 +266,6 @@
       "notStored": "Only a short preview is kept in history. The full text is shown only right after the analysis in this tab."
     },
     "disclaimer": "This result is an automated assessment and should not be considered an absolute guarantee of safety.",
-    "notFound": "This analysis was not found. It may have been deleted.",
     "back": "Back to overview",
     "terms": {
       "title": "Words that raised the risk",
@@ -257,7 +274,8 @@
     "unsupported": {
       "title": "The model does not know this language yet",
       "text": "It was trained on English messages. This result is based only on known signs of fraud found in the text, and its accuracy has not been measured."
-    }
+    },
+    "fraudRisk": "Risk of fraud"
   },
   "feedback": {
     "title": "Report an incorrect result",
@@ -285,19 +303,25 @@
       "source": "Source",
       "message": "Message preview",
       "classification": "Classification",
-      "confidence": "Confidence",
       "status": "Status",
-      "open": "Open"
+      "open": "Open",
+      "risk": "Risk"
     },
     "status": "Complete",
     "open": "Open result",
     "showing": "Showing {{from}}–{{to}} of {{total}} analyses",
     "previous": "Previous",
     "next": "Next",
-    "empty": "No analyses yet. Messages analyzed in this browser appear here.",
+    "empty": "No analyses yet. Messages you check will appear here.",
     "noMatches": "No analyses match the filters.",
     "clearFilters": "Clear filters",
-    "hint": "Only the result and a short preview are saved. Full message text is not saved."
+    "hint": "Only the result and a short preview are saved. Full message text is not saved.",
+    "confidence": "confidence {{value}}%",
+    "delete": {
+      "title": "Delete this analysis?",
+      "text": "The result, the preview and your reports about it will be removed. This cannot be undone.",
+      "confirm": "Delete"
+    }
   },
   "sources": {
     "title": "Connected Sources",
@@ -305,14 +329,12 @@
     "planned": "Planned",
     "sms": {
       "title": "SMS companion application",
-      "text": "A limited companion application may submit incoming SMS messages after explicit user permission."
+      "text": "The Android app will send incoming SMS for analysis after your permission. It is still being developed, but the API key already works."
     },
     "telegram": {
       "title": "Telegram bot",
-      "text": "Send or forward a message to the bot for analysis. Only submitted messages are processed."
+      "text": "The bot will check the messages you send or forward to it. It is still being developed, but the API key already works."
     },
-    "plannedIntegration": "Planned integration",
-    "notAvailable": "Not currently available",
     "viewContract": "View integration contract",
     "permissionTitle": "Your permission matters",
     "permissionText": "FraudGuard does not read private chats in the background. Only messages explicitly sent or permitted by the user are analyzed.",
@@ -329,21 +351,49 @@
       "view": "View result"
     },
     "previewTitle": "Warning preview",
-    "previewNote": "Example of the warning shown for a high-risk message. Values are illustrative."
+    "previewNote": "Example of the warning shown for a high-risk message. Values are illustrative.",
+    "inDevelopment": "App in development",
+    "connect": {
+      "button": "Connect",
+      "title": "Connect {{source}}",
+      "name": "Name of the source",
+      "nameHint": "Only you see it, for example “My phone”.",
+      "submit": "Create API key",
+      "key": "API key",
+      "keyOnce": "Copy the key now. It is shown only once: the server keeps only its hash.",
+      "copy": "Copy the key",
+      "keyUse": "Send messages to POST /api/v1/messages/ingest with the header X-API-Key. The results will appear in your history."
+    },
+    "list": {
+      "title": "My sources",
+      "subtitle": "Every source has its own key. Disconnect a source and its key stops working at once.",
+      "guest": "Sources belong to an account. Sign in to connect one.",
+      "empty": "No sources yet. Choose one above to get a key.",
+      "messages_one": "{{count}} message",
+      "messages_other": "{{count}} messages",
+      "lastSeen": "last active {{time}}",
+      "neverSeen": "not used yet",
+      "active": "Active",
+      "revoked": "Disconnected",
+      "rename": "Rename",
+      "disconnect": "Disconnect",
+      "disconnectTitle": "Disconnect “{{name}}”?",
+      "disconnectText": "Its key will stop working and cannot be restored. The analyses already made stay in your history."
+    }
   },
   "api": {
     "title": "API Documentation",
     "subtitle": "Integrate FraudGuard message analysis into approved services.",
     "version": "API v1",
-    "previewTitle": "Developer preview",
-    "previewText": "Channel adapters use an API key. The web form and its history use a random session identifier instead of an account.",
+    "previewTitle": "Three ways to identify yourself",
+    "previewText": "Users send an access token, connected sources send an API key, and the web form without an account sends a random session identifier.",
     "endpoints": "Endpoints",
-    "endpointsSubtitle": "Core operations available in API v1.",
+    "endpointsSubtitle": "The main operations. The OpenAPI file describes all of them.",
     "headers": "Headers",
     "required": "Required",
     "optional": "Optional",
     "request": "Request",
-    "response": "Response · 200 OK",
+    "response": "Response · {{status}}",
     "copy": "Copy",
     "copied": "Copied",
     "success": "Success",
@@ -361,14 +411,40 @@
       "analyses": {
         "eyebrow": "List analyses",
         "summary": "Retrieve analysis history.",
-        "description": "Returns the latest analyses of a browser session, or of a channel adapter when X-API-Key is sent. Full message text is not included."
+        "description": "Returns the latest analyses of the account, of the browser session or of the connected source, depending on the header. Full message text is not included."
       },
       "feedback": {
         "eyebrow": "Report an incorrect result",
         "summary": "Send a corrected label for an analysis.",
         "description": "Stores the user's correction for later model evaluation and re-training."
+      },
+      "register": {
+        "eyebrow": "Create an account",
+        "summary": "Create an account and sign in.",
+        "description": "The password has 8 to 128 characters and is stored as an Argon2id hash. The answer contains an access token for 15 minutes and sets a cookie with the refresh token."
+      },
+      "login": {
+        "eyebrow": "Sign in",
+        "summary": "Get an access token.",
+        "description": "Send the access token in the header Authorization: Bearer with every request. After ten wrong passwords in 15 minutes the server answers 429."
+      },
+      "refresh": {
+        "eyebrow": "Continue the session",
+        "summary": "Exchange the cookie for a new access token.",
+        "description": "Every refresh token works once: the answer replaces the cookie. A token used a second time closes the session, because it may have been stolen."
+      },
+      "stats": {
+        "eyebrow": "Statistics",
+        "summary": "Totals and the trend by day.",
+        "description": "Totals cover all analyses of the caller, the trend covers the last days (1 to 90). Administrators get the numbers of the whole service from /api/v1/admin/stats."
+      },
+      "connections": {
+        "eyebrow": "Connect a source",
+        "summary": "Create an API key for a Telegram bot or an SMS app.",
+        "description": "The key is returned only once, the server stores its hash. GET returns the list, PATCH renames a source and DELETE disconnects it."
       }
-    }
+    },
+    "spec": "Download OpenAPI"
   },
   "settings": {
     "title": "Settings & Privacy",
@@ -376,14 +452,12 @@
     "sections": "Settings sections",
     "profile": {
       "title": "Profile",
-      "subtitle": "Your account information.",
-      "name": "Full name",
-      "email": "Email address",
-      "type": "Account type",
+      "subtitle": "Name and email of your account.",
       "save": "Save changes",
       "saved": "Changes saved.",
-      "invalidEmail": "Enter a valid email address.",
-      "localNote": "Stored only in this browser until user accounts are implemented."
+      "guest": "With an account your history is available on every device.",
+      "passwordForEmail": "Needed to change the email address.",
+      "about": "{{role}} · account created {{date}}"
     },
     "notifications": {
       "title": "Notifications",
@@ -412,19 +486,131 @@
       "confirmText": "History, reports, notifications and stored previews will be removed from the server and from this browser. This cannot be undone.",
       "confirm": "Delete",
       "deleted": "All analysis metadata was deleted.",
-      "deleteFailed": "The data could not be deleted because the server did not respond. Please try again."
+      "deleteFailed": "The data could not be deleted because the server did not respond. Please try again.",
+      "deleteTextAccount": "Permanently remove all saved analysis records of your account from the server and from this device."
     },
     "language": {
       "title": "Language",
       "subtitle": "Choose your preferred interface language."
+    },
+    "security": {
+      "title": "Security",
+      "subtitle": "Password and access to the account.",
+      "change": "Change password",
+      "changed": "The password was changed. Other devices were signed out.",
+      "signOutTitle": "Sign out on this device",
+      "signOutText": "The history will disappear from this browser but stay in your account.",
+      "deleteTitle": "Delete the account",
+      "deleteText": "The account, its analyses, reports and connected sources will be deleted from the server. This cannot be undone.",
+      "delete": "Delete account",
+      "deleteConfirmTitle": "Delete the account?"
     }
   },
   "common": {
     "close": "Close",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "save": "Save"
   },
   "notFound": {
     "heading": "Page not found",
     "back": "Go to overview"
+  },
+  "account": {
+    "guest": "Not signed in",
+    "guestHint": "Your history is available only in this browser.",
+    "loading": "Loading…",
+    "offline": "The server is not responding, so your account could not be loaded.",
+    "retry": "Try again",
+    "expired": "Your session has ended. Sign in again to see your history.",
+    "openSettings": "Open settings",
+    "signOut": "Sign out",
+    "name": "Name",
+    "nameOptional": "Name (optional)",
+    "email": "Email address",
+    "password": "Password",
+    "newPassword": "New password",
+    "currentPassword": "Current password",
+    "passwordHint": "At least 8 characters. A few random words are easy to remember and hard to guess.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "role": {
+      "user": "User",
+      "admin": "Administrator"
+    },
+    "signIn": {
+      "title": "Sign in",
+      "subtitle": "Your history, statistics and connected sources on any device.",
+      "submit": "Sign in",
+      "forgot": "Forgot password?"
+    },
+    "signUp": {
+      "title": "Create an account",
+      "subtitle": "You only need an email address and a password.",
+      "submit": "Create account",
+      "movesHistory": "Analyses already made in this browser will move to your account.",
+      "haveAccount": "Already have an account?"
+    },
+    "forgot": {
+      "title": "Password recovery",
+      "subtitle": "Enter the email of your account. We will send a link to set a new password.",
+      "submit": "Send the link",
+      "sent": "If such an account exists, the link has been sent. It works for 30 minutes.",
+      "devHint": "Local run without a mail server: the link is in the terminal of the backend.",
+      "back": "Back to sign-in"
+    },
+    "reset": {
+      "title": "New password",
+      "subtitle": "After the change you will have to sign in again on all devices.",
+      "noToken": "The link is incomplete. Request a new one.",
+      "submit": "Save password",
+      "done": "The password was changed. Sign in with the new one.",
+      "again": "Request a new link"
+    }
+  },
+  "stats": {
+    "period": "Period",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "analyses_one": "{{count}} analysis",
+    "analyses_other": "{{count}} analyses",
+    "total": "Total",
+    "shares": "Risk classes",
+    "fraudShare_one": "fraudulent, out of {{count}} analysis",
+    "fraudShare_other": "fraudulent, out of {{count}} analyses",
+    "trend": {
+      "title": "Analyses by day",
+      "chart": "Chart of analyses by day. The arrow keys move between the days.",
+      "table": "Show as a table",
+      "empty": "There were no analyses in this period."
+    }
+  },
+  "admin": {
+    "title": "Admin Dashboard",
+    "subtitle": "How the service is used and how the model behaves.",
+    "only": "This page is only for an administrator.",
+    "allTime": "All time",
+    "users": "Users",
+    "activeSources": "Active sources: {{count}}",
+    "confidence": "Average confidence",
+    "risk": "Average risk {{value}}",
+    "models": {
+      "title": "Model versions",
+      "text": "Quality was measured on the test split of the training data. Reports show how users disagree with the model since then.",
+      "version": "Version",
+      "registered": "Registered",
+      "analyses": "Analyses",
+      "precision": "Precision",
+      "recall": "Recall",
+      "f1_macro": "Macro F1",
+      "fpr": "False alarms",
+      "reports": "Reports"
+    },
+    "reports": {
+      "title": "User reports",
+      "text": "Results that users corrected. Only masked previews are stored.",
+      "errors": "False alarms: {{alarms}} · missed: {{missed}}",
+      "empty": "No reports yet.",
+      "corrected": "corrected to"
+    }
   }
 }

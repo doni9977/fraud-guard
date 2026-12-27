@@ -3,12 +3,7 @@ import { useTranslation } from 'react-i18next';
 export function RiskBar({ position }: { position: number }) {
   const { t } = useTranslation();
   return (
-    <div className="mt-6">
-      <div className="mb-2 flex justify-between text-xs text-slate-600">
-        <span>{t('result.scale.low')}</span>
-        <span>{t('result.scale.elevated')}</span>
-        <span>{t('result.scale.high')}</span>
-      </div>
+    <div className="mt-12">
       <div
         role="meter"
         aria-label={t('result.scale.label')}
@@ -27,6 +22,11 @@ export function RiskBar({ position }: { position: number }) {
           </span>
           <span className="block h-5 w-5 rounded-full border-4 border-slate-900 bg-white" />
         </div>
+      </div>
+      <div className="mt-3 flex justify-between text-xs text-slate-600">
+        <span>{t('result.scale.low')}</span>
+        <span>{t('result.scale.elevated')}</span>
+        <span>{t('result.scale.high')}</span>
       </div>
     </div>
   );

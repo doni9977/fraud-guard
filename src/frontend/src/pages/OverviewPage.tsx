@@ -2,21 +2,26 @@ import { useState, type FormEvent } from 'react';
 import {
   AlertTriangle,
   ChevronRight,
+  Gauge,
   Globe,
   Lock,
   Plug,
   ScanText,
   Search,
   ShieldCheck,
-  type LucideIcon,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import type { MessageLanguage } from '../api/types';
+import { listConnections } from '../api/connections';
+import { getStats } from '../api/stats';
+import type { DayCounts, MessageLanguage } from '../api/types';
 import { AnalyzingCard } from '../components/analysis/AnalyzingCard';
 import { HistoryTable } from '../components/analysis/HistoryTable';
 import { MessageField } from '../components/analysis/MessageField';
+import { countAll, sumClasses } from '../components/stats/counts';
+import { TrendChart } from '../components/stats/TrendChart';
 import { PageHeader } from '../components/ui/PageHeader';
+import { StatCard } from '../components/ui/StatCard';
 import {
   btnLink,
   btnPrimary,
@@ -26,66 +31,73 @@ import {
   focusRing,
   pill,
 } from '../components/ui/styles';
+import { useAccountQuery } from '../hooks/useAccountQuery';
 import { useAnalyze } from '../hooks/useAnalyze';
+import { useAuth } from '../lib/auth';
+import { formatNumber, formatShare, riskPercent } from '../lib/format';
 import { useHistory } from '../lib/history';
 import { validateMessage, type MessageError } from '../lib/validation';
 
 const LANGUAGES: MessageLanguage[] = ['auto', 'en', 'ru', 'kk'];
+const DAYS = 30;
 
-interface StatProps {
-  label: string;
-  value: string;
-  hint: string;
-  icon: LucideIcon;
-  tone: 'blue' | 'red' | 'sky' | 'green';
+interface Summary {
+  /** In the last 30 days. */
+  checked: number;
+  fraudulent: number;
+  /** Average of all stored analyses, null when there are none. */
+  risk: number | null;
+  sources: number;
+  trend?: DayCounts[];
 }
 
-const TONES = {
-  blue: { chip: 'bg-blue-50 text-blue-700', dot: 'bg-blue-700' },
-  red: { chip: 'bg-red-50 text-red-700', dot: 'bg-red-600' },
-  sky: { chip: 'bg-sky-50 text-sky-700', dot: 'bg-sky-700' },
-  green: { chip: 'bg-green-50 text-green-700', dot: 'bg-green-600' },
-};
+/** An account is counted on the server, a guest from the history of this browser. null: not loaded. */
+function useSummary(): Summary | null {
+  const { status } = useAuth();
+  const history = useHistory();
+  const stats = useAccountQuery(['stats', DAYS], () => getStats(DAYS));
+  const connections = useAccountQuery(['connections'], listConnections);
 
-function StatCard({ label, value, hint, icon: Icon, tone }: StatProps) {
-  return (
-    <div className={`${card} p-6`}>
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-sm font-medium text-slate-700">{label}</p>
-        <span
-          className={`inline-flex h-11 w-11 items-center justify-center rounded-lg ${TONES[tone].chip}`}
-        >
-          <Icon aria-hidden="true" className="h-5 w-5" />
-        </span>
-      </div>
-      <p className="mt-2 text-4xl font-bold tracking-tight text-slate-900">{value}</p>
-      <p className="mt-4 flex items-center gap-2 text-sm text-slate-700">
-        <span aria-hidden="true" className={`h-2 w-2 rounded-full ${TONES[tone].dot}`} />
-        {hint}
-      </p>
-    </div>
-  );
+  if (status === 'guest') {
+    const since = new Date();
+    since.setHours(0, 0, 0, 0);
+    since.setDate(since.getDate() - DAYS + 1);
+    const recent = history.filter((e) => Date.parse(e.createdAt) >= since.getTime());
+    return {
+      checked: recent.length,
+      fraudulent: recent.filter((e) => e.classification === 'fraudulent').length,
+      risk: history.length
+        ? history.reduce((sum, e) => sum + riskPercent(e), 0) / history.length / 100
+        : null,
+      sources: 0,
+    };
+  }
+  if (!stats.data || !connections.data) return null;
+  const counts = sumClasses(stats.data.trend);
+  return {
+    checked: countAll(counts),
+    fraudulent: counts.fraudulent,
+    risk: stats.data.average_risk,
+    sources: connections.data.items.filter((c) => c.status === 'active').length,
+    trend: stats.data.trend,
+  };
 }
 
 export function OverviewPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { user } = useAuth();
   const history = useHistory();
-  const { analyze, isPending, errorKind } = useAnalyze();
+  const summary = useSummary();
+  const { analyze, isPending, failure } = useAnalyze();
   const [message, setMessage] = useState('');
   const [language, setLanguage] = useState<MessageLanguage>('auto');
   const [validationError, setValidationError] = useState<MessageError | null>(null);
 
   if (isPending) return <AnalyzingCard />;
 
-  const now = new Date();
-  const thisMonth = history.filter((e) => {
-    const d = new Date(e.createdAt);
-    return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
-  });
-  const average =
-    history.length > 0
-      ? `${((history.reduce((sum, e) => sum + e.confidence, 0) / history.length) * 100).toFixed(1)}%`
-      : t('overview.stats.noData');
+  const locale = i18n.resolvedLanguage ?? 'en';
+  const show = (value: number | undefined) =>
+    value === undefined ? '…' : formatNumber(value, locale);
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -94,11 +106,8 @@ export function OverviewPage() {
     if (!error) analyze({ message: message.trim(), language });
   };
 
-  const errorText = validationError
-    ? t(`errors.${validationError}`)
-    : errorKind
-      ? t(`errors.${errorKind}`)
-      : null;
+  const errorText = validationError ? t(`errors.${validationError}`) : failure;
+  const note = t(user ? 'overview.statsNoteAccount' : 'overview.statsNote');
 
   return (
     <div className="space-y-8">
@@ -113,42 +122,45 @@ export function OverviewPage() {
         }
       />
 
-      <section aria-label={t('overview.statsNote')}>
+      <section aria-label={note}>
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard
             label={t('overview.stats.analyzed')}
-            value={String(thisMonth.length)}
-            hint={t('overview.stats.analyzedHint')}
+            value={show(summary?.checked)}
+            hint={t('overview.stats.period')}
             icon={ScanText}
             tone="blue"
           />
           <StatCard
             label={t('overview.stats.highRisk')}
-            value={String(thisMonth.filter((e) => e.classification === 'fraudulent').length)}
-            hint={t('overview.stats.highRiskHint')}
+            value={show(summary?.fraudulent)}
+            hint={t('overview.stats.period')}
             icon={AlertTriangle}
             tone="red"
           />
           <StatCard
-            label={t('overview.stats.avgConfidence')}
-            value={average}
-            hint={t('overview.stats.avgConfidenceHint')}
-            icon={ShieldCheck}
+            label={t('overview.stats.avgRisk')}
+            value={summary ? formatShare(summary.risk, locale) : '…'}
+            hint={t('overview.stats.avgRiskHint')}
+            icon={Gauge}
             tone="sky"
           />
           <StatCard
             label={t('overview.stats.sources')}
-            value="0"
-            hint={t('overview.stats.sourcesHint')}
+            value={show(summary?.sources)}
+            hint={t(user ? 'overview.stats.sourcesHint' : 'overview.stats.sourcesGuest')}
             icon={Plug}
             tone="green"
           />
         </div>
-        <p className="mt-3 text-sm text-slate-600">{t('overview.statsNote')}</p>
+        <p className="mt-3 text-sm text-slate-600">{note}</p>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <section aria-labelledby="quick-title" className={`${card} p-6 sm:p-8 lg:col-span-2`}>
+        <section
+          aria-labelledby="quick-title"
+          className={`${card} min-w-0 p-6 sm:p-8 lg:col-span-2`}
+        >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className={eyebrow}>{t('overview.quick.eyebrow')}</p>
@@ -175,13 +187,13 @@ export function OverviewPage() {
               rows={5}
             />
             <div className="mt-2 flex flex-wrap items-center justify-between gap-4">
-              <label className="inline-flex items-center gap-2 text-slate-800">
+              <label className="inline-flex max-w-full items-center gap-2 text-slate-800">
                 <Globe aria-hidden="true" className="h-5 w-5 text-slate-600" />
                 <span className="sr-only">{t('analyze.language')}</span>
                 <select
                   value={language}
                   onChange={(event) => setLanguage(event.target.value as MessageLanguage)}
-                  className={`min-h-12 rounded-lg bg-transparent pr-2 font-medium ${focusRing}`}
+                  className={`min-h-12 min-w-0 rounded-lg bg-transparent pr-2 font-medium ${focusRing}`}
                 >
                   {LANGUAGES.map((lng) => (
                     <option key={lng} value={lng}>
@@ -211,6 +223,15 @@ export function OverviewPage() {
           <p className="mt-2 leading-relaxed text-sky-950">{t('overview.safety.text')}</p>
         </aside>
       </div>
+
+      {summary?.trend && summary.checked > 0 && (
+        <section aria-labelledby="trend-title" className={`${card} p-6 sm:p-8`}>
+          <h2 id="trend-title" className="mb-5 text-2xl font-medium text-slate-900">
+            {t('stats.trend.title')}
+          </h2>
+          <TrendChart days={summary.trend} />
+        </section>
+      )}
 
       <section aria-labelledby="recent-title" className={card}>
         <div className="flex flex-wrap items-start justify-between gap-4 p-6 sm:p-8">

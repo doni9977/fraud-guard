@@ -19,7 +19,7 @@ export function LanguageMenu() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        aria-label={t('language.label')}
+        aria-label={`${t('language.label')}: ${LANGUAGE_SHORT[uiLanguage]}`}
         aria-expanded={open}
         aria-haspopup="menu"
         className={`inline-flex h-12 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 font-semibold text-slate-800 hover:bg-slate-50 ${focusRing}`}

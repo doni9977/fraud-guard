@@ -26,7 +26,7 @@ type FormError = MessageError | 'consent';
 
 export function AnalyzePage() {
   const { t } = useTranslation();
-  const { analyze, isPending, errorKind } = useAnalyze();
+  const { analyze, isPending, failure } = useAnalyze();
   const [message, setMessage] = useState('');
   const [language, setLanguage] = useState<MessageLanguage>('auto');
   const [consent, setConsent] = useState(false);
@@ -41,12 +41,7 @@ export function AnalyzePage() {
     if (!error) analyze({ message: message.trim(), language });
   };
 
-  const messageError =
-    formError && formError !== 'consent'
-      ? t(`errors.${formError}`)
-      : errorKind
-        ? t(`errors.${errorKind}`)
-        : null;
+  const messageError = formError && formError !== 'consent' ? t(`errors.${formError}`) : failure;
 
   const fillExample = (kind: Classification) => {
     setMessage(EXAMPLE_MESSAGES[kind]);
@@ -97,7 +92,7 @@ export function AnalyzePage() {
                   key={kind}
                   type="button"
                   onClick={() => fillExample(kind)}
-                  className={`min-h-10 rounded-lg border border-slate-200 bg-white px-3 font-semibold text-slate-800 hover:bg-slate-50 ${focusRing}`}
+                  className={`min-h-12 rounded-lg border border-slate-200 bg-white px-3 font-semibold text-slate-800 hover:bg-slate-50 ${focusRing}`}
                 >
                   {t(`classification.${kind}`)}
                 </button>
@@ -149,7 +144,7 @@ export function AnalyzePage() {
                   }}
                   aria-invalid={formError === 'consent'}
                   aria-describedby="consent-error"
-                  className="h-5 w-5 rounded accent-blue-700"
+                  className="h-5 w-5 shrink-0 rounded accent-blue-700"
                 />
                 {t('analyze.consent')}
               </label>

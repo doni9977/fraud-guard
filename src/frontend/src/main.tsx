@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { followOtherTabs, restoreSession } from './api/client';
 import { App } from './App';
 import { USE_MOCK } from './config';
 import './i18n';
@@ -17,6 +18,8 @@ async function enableMocking() {
 }
 
 void enableMocking().then(() => {
+  followOtherTabs();
+  void restoreSession();
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>

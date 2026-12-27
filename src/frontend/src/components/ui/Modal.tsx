@@ -8,13 +8,21 @@ interface ModalProps {
   onClose: () => void;
   children: ReactNode;
   size?: 'sm' | 'md' | 'lg';
+  /** false: a click next to the dialog does not close it, because its content is shown only once */
+  closeOnBackdrop?: boolean;
 }
 
 const SIZES = { sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-2xl' };
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea, input:not([disabled]), select, [tabindex]:not([tabindex="-1"])';
 
-export function Modal({ title, onClose, children, size = 'md' }: ModalProps) {
+export function Modal({
+  title,
+  onClose,
+  children,
+  size = 'md',
+  closeOnBackdrop = true,
+}: ModalProps) {
   const { t } = useTranslation();
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -61,7 +69,7 @@ export function Modal({ title, onClose, children, size = 'md' }: ModalProps) {
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (closeOnBackdrop && event.target === event.currentTarget) onClose();
       }}
     >
       <div

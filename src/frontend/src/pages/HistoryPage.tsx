@@ -1,29 +1,24 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Download, Search, X } from 'lucide-react';
+import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { Classification, MessageSource } from '../api/types';
 import { HistoryTable } from '../components/analysis/HistoryTable';
+import { FormMessage } from '../components/ui/FormMessage';
 import { PageHeader } from '../components/ui/PageHeader';
 import { btnLink, btnSecondary, card, input } from '../components/ui/styles';
-import { CLASSIFICATIONS, localDateKey, percent } from '../lib/format';
-import { useHistory, type HistoryEntry } from '../lib/history';
+import { PAGE_SIZE, useHistoryPage, type HistoryFilters } from '../hooks/useHistoryPage';
+import { toCsv } from '../lib/csv';
+import { CLASSIFICATIONS, formatNumber, localDateKey } from '../lib/format';
+import type { HistoryEntry } from '../lib/history';
 
-export const PAGE_SIZE = 10;
 const SOURCES: MessageSource[] = ['web', 'sms', 'telegram'];
-
-function toCsv(entries: HistoryEntry[]): string {
-  const escape = (value: string) => `"${value.replace(/"/g, '""')}"`;
-  const rows = entries.map((e) =>
-    [e.createdAt, e.source, escape(e.preview), e.classification, `${percent(e.confidence)}%`].join(
-      ',',
-    ),
-  );
-  return ['date,source,preview,classification,confidence', ...rows].join('\n');
-}
+const NO_FILTERS: HistoryFilters = { query: '', classification: '', source: '', date: '' };
 
 function downloadCsv(entries: HistoryEntry[]) {
   if (typeof URL.createObjectURL !== 'function') return;
-  const blob = new Blob([toCsv(entries)], { type: 'text/csv;charset=utf-8' });
+  // Without the byte order mark Excel shows Russian and Kazakh letters wrong.
+  const blob = new Blob(['\uFEFF', toCsv(entries)], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -33,36 +28,22 @@ function downloadCsv(entries: HistoryEntry[]) {
 }
 
 export function HistoryPage() {
-  const { t } = useTranslation();
-  const history = useHistory();
-  const [query, setQuery] = useState('');
-  const [classification, setClassification] = useState<Classification | ''>('');
-  const [source, setSource] = useState<MessageSource | ''>('');
-  const [date, setDate] = useState('');
+  const { t, i18n } = useTranslation();
+  const [filters, setFilters] = useState(NO_FILTERS);
   const [page, setPage] = useState(0);
+  const { entries, total, error, loadAll } = useHistoryPage(filters, page);
+  const download = useMutation({ mutationFn: loadAll, onSuccess: downloadCsv });
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return history.filter(
-      (e) =>
-        (!q || e.preview.toLowerCase().includes(q)) &&
-        (!classification || e.classification === classification) &&
-        (!source || e.source === source) &&
-        (!date || localDateKey(e.createdAt) === date),
-    );
-  }, [history, query, classification, source, date]);
+  const lastPage = Math.max(0, Math.ceil(total / PAGE_SIZE) - 1);
+  // The last entry of the last page was deleted.
+  if (entries && page > lastPage) setPage(lastPage);
 
-  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const current = Math.min(page, pageCount - 1);
-  const visible = filtered.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE);
-  const hasFilters = Boolean(query || classification || source || date);
-
-  const resetPage =
-    <T,>(setter: (v: T) => void) =>
-    (value: T) => {
-      setter(value);
-      setPage(0);
-    };
+  const hasFilters = Object.values(filters).some(Boolean);
+  const change = (next: Partial<HistoryFilters>) => {
+    setFilters({ ...filters, ...next });
+    setPage(0);
+  };
+  const number = (value: number) => formatNumber(value, i18n.resolvedLanguage ?? 'en');
 
   return (
     <div>
@@ -72,8 +53,8 @@ export function HistoryPage() {
         actions={
           <button
             type="button"
-            onClick={() => downloadCsv(filtered)}
-            disabled={filtered.length === 0}
+            onClick={() => download.mutate()}
+            disabled={total === 0 || download.isPending}
             className={btnSecondary}
           >
             <Download aria-hidden="true" className="h-5 w-5" />
@@ -81,6 +62,11 @@ export function HistoryPage() {
           </button>
         }
       />
+      {download.isError && (
+        <div className="mb-4">
+          <FormMessage error={download.error} />
+        </div>
+      )}
 
       <section className={card} aria-label={t('history.title')}>
         <div className="grid gap-3 p-6 md:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_1fr_auto]">
@@ -91,17 +77,18 @@ export function HistoryPage() {
             />
             <input
               type="search"
-              value={query}
-              onChange={(event) => resetPage(setQuery)(event.target.value)}
+              value={filters.query}
+              maxLength={100}
+              onChange={(event) => change({ query: event.target.value })}
               placeholder={t('history.search')}
               aria-label={t('history.searchLabel')}
               className={`${input} pl-12`}
             />
           </div>
           <select
-            value={classification}
+            value={filters.classification}
             onChange={(event) =>
-              resetPage(setClassification)(event.target.value as Classification | '')
+              change({ classification: event.target.value as Classification | '' })
             }
             aria-label={t('history.classificationLabel')}
             className={input}
@@ -114,8 +101,8 @@ export function HistoryPage() {
             ))}
           </select>
           <select
-            value={source}
-            onChange={(event) => resetPage(setSource)(event.target.value as MessageSource | '')}
+            value={filters.source}
+            onChange={(event) => change({ source: event.target.value as MessageSource | '' })}
             aria-label={t('history.sourceLabel')}
             className={input}
           >
@@ -128,61 +115,58 @@ export function HistoryPage() {
           </select>
           <input
             type="date"
-            value={date}
-            onChange={(event) => resetPage(setDate)(event.target.value)}
+            value={filters.date}
+            onChange={(event) => change({ date: event.target.value })}
             aria-label={t('history.dateLabel')}
             className={input}
           />
           {hasFilters && (
-            <button
-              type="button"
-              onClick={() => {
-                setQuery('');
-                setClassification('');
-                setSource('');
-                setDate('');
-                setPage(0);
-              }}
-              className={btnLink}
-            >
+            <button type="button" onClick={() => change(NO_FILTERS)} className={btnLink}>
               <X aria-hidden="true" className="h-4 w-4" />
               {t('history.clearFilters')}
             </button>
           )}
         </div>
 
-        {history.length === 0 ? (
+        {error && (
+          <div className="px-6 pb-6">
+            <FormMessage error={error} />
+          </div>
+        )}
+        {!entries ? (
+          !error && (
+            <p className="border-t border-slate-200 px-6 py-10 text-slate-600">
+              {t('account.loading')}
+            </p>
+          )
+        ) : total === 0 ? (
           <p className="border-t border-slate-200 px-6 py-10 text-slate-700">
-            {t('history.empty')}
-          </p>
-        ) : filtered.length === 0 ? (
-          <p className="border-t border-slate-200 px-6 py-10 text-slate-700">
-            {t('history.noMatches')}
+            {t(hasFilters ? 'history.noMatches' : 'history.empty')}
           </p>
         ) : (
           <>
-            <HistoryTable entries={visible} detailed />
+            <HistoryTable entries={entries} detailed />
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-6 py-4">
               <p className="text-sm text-slate-700" aria-live="polite">
                 {t('history.showing', {
-                  from: current * PAGE_SIZE + 1,
-                  to: current * PAGE_SIZE + visible.length,
-                  total: filtered.length,
+                  from: number(page * PAGE_SIZE + 1),
+                  to: number(page * PAGE_SIZE + entries.length),
+                  total: number(total),
                 })}
               </p>
               <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={() => setPage(current - 1)}
-                  disabled={current === 0}
+                  onClick={() => setPage(page - 1)}
+                  disabled={page === 0}
                   className={btnSecondary}
                 >
                   {t('history.previous')}
                 </button>
                 <button
                   type="button"
-                  onClick={() => setPage(current + 1)}
-                  disabled={current >= pageCount - 1}
+                  onClick={() => setPage(page + 1)}
+                  disabled={page >= lastPage}
                   className={btnSecondary}
                 >
                   {t('history.next')}

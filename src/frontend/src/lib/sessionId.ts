@@ -11,3 +11,7 @@ export function getSessionId(): string {
   if (!sessionIdStore.get()) sessionIdStore.set(crypto.randomUUID());
   return sessionIdStore.get();
 }
+
+export function resetSessionId() {
+  sessionIdStore.reset();
+}
