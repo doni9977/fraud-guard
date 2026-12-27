@@ -1,0 +1,344 @@
+{
+  "model_version": "linear_svm_tfidf-20261227-140613",
+  "selected_model": "linear_svm_tfidf",
+  "data": {
+    "files": {
+      "D1": {
+        "path": "Dataset_5971.csv",
+        "sha256": "649844f1c62a6b27e145eaf17a65f7010c56c390e11a794ea8329993a05ba71e"
+      },
+      "D2": {
+        "path": "SMSSpamCollection",
+        "sha256": "7d039a24a6083ed9ef0f806ebad56bbb976e3aeb8de05669173bfdc4996c239d"
+      },
+      "D3": {
+        "path": "smishtank.csv",
+        "sha256": "55dd9a19d48b51a86acd35b97cfa50f77453488434498521ce1f6ba5d52bef15"
+      }
+    },
+    "raw_counts": [
+      {
+        "source": "D1",
+        "source_label": "ham",
+        "n": 4844
+      },
+      {
+        "source": "D1",
+        "source_label": "smishing",
+        "n": 638
+      },
+      {
+        "source": "D1",
+        "source_label": "spam",
+        "n": 489
+      },
+      {
+        "source": "D2",
+        "source_label": "ham",
+        "n": 4827
+      },
+      {
+        "source": "D2",
+        "source_label": "spam",
+        "n": 747
+      }
+    ],
+    "spam_policy": "exclude (not yet relabelled)",
+    "after_labelling": 10309,
+    "after_dedup": 5311,
+    "class_balance": {
+      "0": 4927,
+      "1": 384
+    },
+    "split": {
+      "train": 3717,
+      "validation": 797,
+      "test": 797,
+      "seed": 42
+    }
+  },
+  "models": {
+    "keyword_rules": {
+      "cv_f1_macro_mean": 0.7567,
+      "cv_f1_macro_std": 0.0212,
+      "validation": {
+        "precision": 0.76,
+        "recall": 0.6552,
+        "f1_macro": 0.8411,
+        "f1_fraud": 0.7037,
+        "fpr": 0.0162,
+        "confusion_matrix": {
+          "tn": 727,
+          "fp": 12,
+          "fn": 20,
+          "tp": 38
+        },
+        "roc_auc": 0.8195
+      },
+      "thresholds": {
+        "suspicious": 0.5,
+        "fraudulent": 0.5
+      },
+      "test": {
+        "precision": 0.6731,
+        "recall": 0.614,
+        "f1_macro": 0.808,
+        "f1_fraud": 0.6422,
+        "fpr": 0.023,
+        "confusion_matrix": {
+          "tn": 723,
+          "fp": 17,
+          "fn": 22,
+          "tp": 35
+        },
+        "roc_auc": 0.7955
+      },
+      "test_flagged": {
+        "precision": 0.6731,
+        "recall": 0.614,
+        "f1_macro": 0.808,
+        "f1_fraud": 0.6422,
+        "fpr": 0.023,
+        "confusion_matrix": {
+          "tn": 723,
+          "fp": 17,
+          "fn": 22,
+          "tp": 35
+        },
+        "roc_auc": 0.7955
+      }
+    },
+    "naive_bayes_tfidf": {
+      "cv_f1_macro_mean": 0.8477,
+      "cv_f1_macro_std": 0.0102,
+      "validation": {
+        "precision": 0.963,
+        "recall": 0.8966,
+        "f1_macro": 0.9616,
+        "f1_fraud": 0.9286,
+        "fpr": 0.0027,
+        "confusion_matrix": {
+          "tn": 737,
+          "fp": 2,
+          "fn": 6,
+          "tp": 52
+        },
+        "roc_auc": 0.9949
+      },
+      "thresholds": {
+        "suspicious": 0.05,
+        "fraudulent": 0.09
+      },
+      "test": {
+        "precision": 0.9444,
+        "recall": 0.8947,
+        "f1_macro": 0.9564,
+        "f1_fraud": 0.9189,
+        "fpr": 0.0041,
+        "confusion_matrix": {
+          "tn": 737,
+          "fp": 3,
+          "fn": 6,
+          "tp": 51
+        },
+        "roc_auc": 0.9927
+      },
+      "test_flagged": {
+        "precision": 0.7123,
+        "recall": 0.9123,
+        "f1_macro": 0.8911,
+        "f1_fraud": 0.8,
+        "fpr": 0.0284,
+        "confusion_matrix": {
+          "tn": 719,
+          "fp": 21,
+          "fn": 5,
+          "tp": 52
+        },
+        "roc_auc": 0.9927
+      }
+    },
+    "logreg_tfidf": {
+      "cv_f1_macro_mean": 0.9873,
+      "cv_f1_macro_std": 0.0121,
+      "validation": {
+        "precision": 0.9828,
+        "recall": 0.9828,
+        "f1_macro": 0.9907,
+        "f1_fraud": 0.9828,
+        "fpr": 0.0014,
+        "confusion_matrix": {
+          "tn": 738,
+          "fp": 1,
+          "fn": 1,
+          "tp": 57
+        },
+        "roc_auc": 0.9994
+      },
+      "thresholds": {
+        "suspicious": 0.3,
+        "fraudulent": 0.7
+      },
+      "test": {
+        "precision": 0.9811,
+        "recall": 0.9123,
+        "f1_macro": 0.9707,
+        "f1_fraud": 0.9455,
+        "fpr": 0.0014,
+        "confusion_matrix": {
+          "tn": 739,
+          "fp": 1,
+          "fn": 5,
+          "tp": 52
+        },
+        "roc_auc": 0.9996
+      },
+      "test_flagged": {
+        "precision": 0.9048,
+        "recall": 1.0,
+        "f1_macro": 0.973,
+        "f1_fraud": 0.95,
+        "fpr": 0.0081,
+        "confusion_matrix": {
+          "tn": 734,
+          "fp": 6,
+          "fn": 0,
+          "tp": 57
+        },
+        "roc_auc": 0.9996
+      }
+    },
+    "linear_svm_tfidf": {
+      "cv_f1_macro_mean": 0.9892,
+      "cv_f1_macro_std": 0.0108,
+      "validation": {
+        "precision": 0.9667,
+        "recall": 1.0,
+        "f1_macro": 0.9908,
+        "f1_fraud": 0.9831,
+        "fpr": 0.0027,
+        "confusion_matrix": {
+          "tn": 737,
+          "fp": 2,
+          "fn": 0,
+          "tp": 58
+        },
+        "roc_auc": 0.9999
+      },
+      "thresholds": {
+        "suspicious": 0.19,
+        "fraudulent": 0.29
+      },
+      "test": {
+        "precision": 0.9333,
+        "recall": 0.9825,
+        "f1_macro": 0.9769,
+        "f1_fraud": 0.9573,
+        "fpr": 0.0054,
+        "confusion_matrix": {
+          "tn": 736,
+          "fp": 4,
+          "fn": 1,
+          "tp": 56
+        },
+        "roc_auc": 0.9998,
+        "f1_macro_ci95": [
+          0.9543,
+          0.9952
+        ]
+      },
+      "test_flagged": {
+        "precision": 0.9194,
+        "recall": 1.0,
+        "f1_macro": 0.9773,
+        "f1_fraud": 0.958,
+        "fpr": 0.0068,
+        "confusion_matrix": {
+          "tn": 735,
+          "fp": 5,
+          "fn": 0,
+          "tp": 57
+        },
+        "roc_auc": 0.9998
+      }
+    },
+    "random_forest_tfidf": {
+      "cv_f1_macro_mean": 0.965,
+      "cv_f1_macro_std": 0.0085,
+      "validation": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1_macro": 1.0,
+        "f1_fraud": 1.0,
+        "fpr": 0.0,
+        "confusion_matrix": {
+          "tn": 739,
+          "fp": 0,
+          "fn": 0,
+          "tp": 58
+        },
+        "roc_auc": 1.0
+      },
+      "thresholds": {
+        "suspicious": 0.25,
+        "fraudulent": 0.35
+      },
+      "test": {
+        "precision": 0.9153,
+        "recall": 0.9474,
+        "f1_macro": 0.9628,
+        "f1_fraud": 0.931,
+        "fpr": 0.0068,
+        "confusion_matrix": {
+          "tn": 735,
+          "fp": 5,
+          "fn": 3,
+          "tp": 54
+        },
+        "roc_auc": 0.9992
+      },
+      "test_flagged": {
+        "precision": 0.8636,
+        "recall": 1.0,
+        "f1_macro": 0.9604,
+        "f1_fraud": 0.9268,
+        "fpr": 0.0122,
+        "confusion_matrix": {
+          "tn": 731,
+          "fp": 9,
+          "fn": 0,
+          "tp": 57
+        },
+        "roc_auc": 0.9992
+      }
+    }
+  },
+  "rq1_comparison_with_baselines": {
+    "keyword_rules": {
+      "mean": 0.1698,
+      "ci95": [
+        0.1118,
+        0.2328
+      ],
+      "better": true
+    },
+    "naive_bayes_tfidf": {
+      "mean": 0.0209,
+      "ci95": [
+        -0.003,
+        0.0474
+      ],
+      "better": false
+    }
+  },
+  "rq2_external": {
+    "n": 1062,
+    "recall_d3": 0.8588,
+    "recall_test": 0.9825,
+    "flagged_d3": 0.8804,
+    "drop_pp": 12.4
+  },
+  "selection": "best validation macro F1 among explainable models (FR-3)",
+  "inference_ms_per_message_cpu": 0.286,
+  "rq1_hypothesis_met": false
+}

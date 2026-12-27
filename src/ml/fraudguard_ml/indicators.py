@@ -26,19 +26,25 @@ class Indicator:
 _RULES: list[tuple[str, str, str, re.Pattern[str]]] = [
     ("urgency", "Urgency or threat", "medium", re.compile(
         r"\b(urgent(?:ly)?|immediately|right now|within \d+ ?(?:hours?|minutes?)|today only|last chance|act now|"
-        r"suspended|blocked|locked|will be (?:closed|deactivated|blocked)|final notice|срочно|заблокир\w*)\b", re.I)),
+        r"suspended|blocked|locked|will be (?:closed|deactivated|blocked)|final notice|"
+        r"срочно|немедленно|заблокир\w*|в течение \d+ ?(?:час\w*|минут\w*)|последн\w+ (?:шанс|предупреждение)|"
+        r"шұғыл|дереу|бұғатта\w*)\b", re.I)),
     ("sensitive_info", "Request for a code, password or card data", "high", re.compile(
         r"\b(verification code|one[- ]time (?:code|password)|otp|pin|password|cvv|card number|"
-        r"code from (?:the )?sms|confirm your (?:account|identity|details)|login details|код из смс|пароль)\b", re.I)),
+        r"code from (?:the )?sms|confirm your (?:account|identity|details)|login details|"
+        r"код\w* (?:из|от) (?:смс|sms)|код\w* подтверждения|парол\w*|данные карты|номер карты|пин-?код\w*|"
+        r"растау код\w*|құпия ?сөз\w*|карта нөмір\w*)\b", re.I)),
     ("reward_or_prize", "Prize, refund or reward", "medium", re.compile(
         r"\b(won|winner|prize|reward|gift card|free (?:gift|entry)|claim|cash ?back|refund|bonus|lottery|"
-        r"выигр\w*|приз)\b", re.I)),
+        r"выигр\w*|приз\w{0,2}|подарок|компенсаци\w*|ұтып ал\w*|ұтыс\w*|сыйлық\w*)\b", re.I)),
     ("payment_request", "Request to pay or transfer money", "high", re.compile(
         r"\b(pay(?:ment)?|transfer|send money|fee|fine|debt|outstanding|invoice|"
-        r"перевед\w*|оплат\w*)\b", re.I)),
+        r"перевед\w*|перечисл\w*|оплат\w*|штраф\w*|задолженност\w*|аударыңыз|төлеңіз|айыппұл\w*)\b", re.I)),
     ("impersonation", "Possible impersonation of a bank, service or official", "medium", re.compile(
         r"\b(bank|security team|support team|customer service|tax office|police|courier|delivery|parcel|"
-        r"post office|kaspi|halyk|egov|служба безопасности)\b", re.I)),
+        r"post office|kaspi|halyk|egov|"
+        r"банк\w*|служб\w+ (?:безопасности|поддержки)|полици\w*|курьер\w*|посылк\w*|"
+        r"қауіпсіздік қызмет\w*|полиция\w*|сәлемдеме\w*)\b", re.I)),
 ]
 
 

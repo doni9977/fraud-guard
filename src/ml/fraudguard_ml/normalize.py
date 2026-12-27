@@ -13,8 +13,15 @@ _HOMOGLYPHS = str.maketrans({
     "А": "A", "Е": "E", "О": "O", "Р": "P", "С": "C", "Х": "X", "У": "Y", "К": "K", "М": "M", "Т": "T", "В": "B", "Н": "H",
 })
 _ZERO_WIDTH = re.compile("[\u200b\u200c\u200d\u2060\ufeff]")
-URL_RE = re.compile(r"(?:https?://|www\.)\S+|\b[a-z0-9-]+\.(?:com|net|org|ru|kz|info|xyz|top|ly|me|co|io|biz|site|online)(?:/\S*)?", re.I)
-EMAIL_RE = re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.]+\b")
+# Links: with a scheme or www; a domain with a path (any zone); a bare domain only in well-known zones, because
+# "see you.thanks" without a space is common in SMS. The look-behind keeps the domain of an e-mail out.
+_BARE_ZONES = ("com|net|org|gov|edu|info|biz|ru|kz|uk|eu|de|cn|cc|co|io|ly|gl|gd|xyz|top|icu|vip|buzz|site|online|website|"
+               "shop|club|mobi|app|dev|tk|ml|ga|cf|gq|pw|ws|tv|рф|қаз")
+URL_RE = re.compile(
+    r"(?:https?://|www\.)\S+"
+    r"|(?<![@\w.-])(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,24}/\S*"
+    rf"|(?<![@\w.-])(?:[\w-]+\.)+(?:{_BARE_ZONES})\b", re.I)
+EMAIL_RE = re.compile(r"\b[\w.+-]{1,64}@[\w-]{1,63}\.[\w.]+\b")
 PHONE_RE = re.compile(r"(?:\+?\d[\d\s\-()]{7,}\d)")
 NUMBER_RE = re.compile(r"\b\d+\b")
 SPACES_RE = re.compile(r"\s+")

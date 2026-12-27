@@ -24,7 +24,7 @@ from sklearn.model_selection import StratifiedKFold, cross_val_score
 
 from . import data as D
 from .evaluate import bootstrap_f1_diff, bootstrap_metric_ci, metrics, tune_thresholds
-from .model import BASELINES, FraudModel, build_candidates
+from .model import BASELINES, EXPLAINABLE, FraudModel, build_candidates
 
 
 def prepare(args) -> tuple[pd.DataFrame, dict]:
@@ -59,7 +59,7 @@ def run(args) -> dict:
     for name, est in build_candidates().items():
         if args.only and name not in args.only.split(",") and name not in BASELINES:
             continue
-        cv_scores = cross_val_score(clone(est), train["text"].tolist(), train["label"], cv=cv, scoring="f1_macro")
+        cv_scores = cross_val_score(clone(est), train["text"].tolist(), train["label"], cv=cv, scoring="f1_macro", n_jobs=5)
         model = clone(est).fit(train["text"].tolist(), train["label"])
         p_val = model.predict_proba(val["text"].tolist())[:, 1]
         t_susp, t_fraud = (0.5, 0.5) if name == "keyword_rules" else tune_thresholds(val["label"], p_val)
@@ -69,14 +69,17 @@ def run(args) -> dict:
                          "thresholds": {"suspicious": t_susp, "fraudulent": t_fraud}}
         fitted[name] = model
 
-    candidates = [n for n in results if n not in BASELINES]
-    best = max(candidates, key=lambda n: results[n]["validation"]["f1_macro"])
+    candidates = [n for n in results if n in EXPLAINABLE]
+    if not candidates:
+        raise SystemExit(f"--only must include at least one deployable model: {', '.join(EXPLAINABLE)}")
+    best = max(candidates, key=lambda n: (results[n]["validation"]["f1_macro"], results[n]["cv_f1_macro_mean"]))
 
     # Test split: used once, after model and thresholds are fixed.
     y_test, texts = test["label"].to_numpy(), test["text"].tolist()
     p_test = {n: fitted[n].predict_proba(texts)[:, 1] for n in results}
     for n in results:
         results[n]["test"] = metrics(y_test, p_test[n], results[n]["thresholds"]["fraudulent"])
+        results[n]["test_flagged"] = metrics(y_test, p_test[n], results[n]["thresholds"]["suspicious"])  # not Safe
     tb = results[best]["thresholds"]["fraudulent"]
     results[best]["test"].update(bootstrap_metric_ci(y_test, p_test[best], tb))
     comparison = {b: bootstrap_f1_diff(y_test, p_test[best], tb, p_test[b], results[b]["thresholds"]["fraudulent"])
@@ -87,8 +90,11 @@ def run(args) -> dict:
         d3 = D.load_d3(Path(args.d3))
         manifest["files"]["D3"] = {"path": Path(args.d3).name, "sha256": D.sha256(Path(args.d3))}
         p3 = fitted[best].predict_proba(d3["text"].tolist())[:, 1]
+        ts = results[best]["thresholds"]["suspicious"]
         external = {"n": int(len(d3)), "recall_d3": round(float((p3 >= tb).mean()), 4),
-                    "recall_test": results[best]["test"]["recall"]}
+                    "recall_test": results[best]["test"]["recall"],
+                    # share of external fraud shown as Suspicious or Fraudulent, i.e. not called Safe
+                    "flagged_d3": round(float((p3 >= ts).mean()), 4)}
         external["drop_pp"] = round(100 * (external["recall_test"] - external["recall_d3"]), 1)
 
     sample = texts[: min(200, len(texts))]
@@ -105,6 +111,7 @@ def run(args) -> dict:
     joblib.dump(fm, out / "model.joblib")
     report = {"model_version": version, "selected_model": best, "data": manifest, "models": results,
               "rq1_comparison_with_baselines": comparison, "rq2_external": external,
+              "selection": "best validation macro F1 among explainable models (FR-3)",
               "inference_ms_per_message_cpu": round(latency_ms, 3),
               "rq1_hypothesis_met": bool(results[best]["test"]["f1_macro"] >= 0.85 and results[best]["test"]["fpr"] <= 0.05
                                          and all(c["better"] for c in comparison.values()))}

@@ -21,3 +21,14 @@ def test_cyrillic_text_is_not_transliterated():
 def test_rejects_non_string():
     with pytest.raises(TypeError):
         normalize(None)
+
+
+def test_links_in_any_zone_are_replaced_but_missing_spaces_are_not():
+    for link in ("usps.parcel-fee.us/track", "bit.ly/3xYz", "dhl-help.cc", "http://x.travel", "www.a.example"):
+        assert normalize(f"see {link} now") == "see <url> now", link
+    for text in ("see you.thanks", "ok.to be honest", "at 5.30 pm"):
+        assert "<url>" not in normalize(text), text
+
+
+def test_email_domain_is_not_a_link():
+    assert normalize("write to anna@gmail.com") == "write to <email>"

@@ -37,3 +37,18 @@ def test_missing_model_returns_503(tmp_path, monkeypatch):
     service.get_model.cache_clear()
     assert TestClient(app).post("/predict", json={"text": "hello"}).status_code == 503
     service.get_model.cache_clear()
+
+
+def test_unsupported_language_uses_rules_and_says_so(model_file):
+    c = TestClient(app)
+    fallback = c.get("/healthz").json()["fallback"]
+    benign = c.post("/predict", json={"text": "Привет, завтра встречаемся в 5 у кино?"}).json()
+    assert benign["language_supported"] is False and benign["model_version"] == fallback["model_version"]
+    assert benign["p_fraud"] < fallback["thresholds"]["suspicious"] and benign["top_terms"] == []
+    scam = c.post("/predict", json={"text": "Ваша карта заблокирована, введите код из смс: http://kaspi-help.xyz"}).json()
+    assert scam["p_fraud"] >= fallback["thresholds"]["fraudulent"]
+
+
+def test_english_uses_the_model(model_file):
+    body = TestClient(app).post("/predict", json={"text": "See you at lunch"}).json()
+    assert body["language_supported"] is True and body["model_version"] == "test-0"

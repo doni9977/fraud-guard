@@ -24,28 +24,28 @@ def metrics(y_true, p, threshold: float = 0.5) -> dict:
     return {k: (round(float(v), 4) if isinstance(v, (float, np.floating)) else v) for k, v in out.items()}
 
 
+DEFAULT_THRESHOLDS = (0.30, 0.70)  # FR-2
+
+
 def tune_thresholds(y_val, p_val, max_fpr: float = 0.05, suspicious_recall: float = 0.95,
                     min_band: float = 0.10) -> tuple[float, float]:
-    """Thresholds fixed on the validation split.
+    """Thresholds fixed on the validation split. Returns (suspicious, fraudulent).
 
-    Fraudulent: the threshold with the best macro F1 among those with FPR <= max_fpr.
-    Suspicious: the highest threshold at least ``min_band`` below it that reaches ``suspicious_recall``;
-    if none does, ``fraudulent - min_band`` (not below 0.05). This keeps a non-empty Suspicious band.
+    Fraudulent: the best macro F1 among thresholds with FPR <= max_fpr.
+    Suspicious: at least ``min_band`` lower, reaches ``suspicious_recall`` and keeps FPR <= max_fpr;
+    if no threshold does, ``fraudulent - min_band`` (not below 0.05), so the band is never empty.
+    The validation split has few fraud messages, so many thresholds give exactly the same result. Such ties
+    are resolved by the distance to the defaults of FR-2 (0.30 / 0.70), not by the order of the grid.
     """
     y_val, p_val = np.asarray(y_val), np.asarray(p_val)
-    grid = np.round(np.arange(0.05, 0.96, 0.01), 2)
-    best_t, best_f1 = 0.70, -1.0
-    for t in grid:
-        m = metrics(y_val, p_val, t)
-        if m["fpr"] <= max_fpr and m["f1_macro"] > best_f1:
-            best_t, best_f1 = float(t), m["f1_macro"]
-    upper = round(best_t - min_band, 2)
-    susp = max(0.05, upper)
-    for t in sorted(grid[grid <= upper], reverse=True):
-        if metrics(y_val, p_val, t)["recall"] >= suspicious_recall:
-            susp = float(t)
-            break
-    return min(susp, best_t), best_t
+    default_s, default_f = DEFAULT_THRESHOLDS
+    scored = [(float(t), metrics(y_val, p_val, t)) for t in np.round(np.arange(0.05, 0.96, 0.01), 2)]
+    allowed = [(t, m) for t, m in scored if m["fpr"] <= max_fpr]
+    fraud = min(allowed, key=lambda x: (-x[1]["f1_macro"], abs(x[0] - default_f)))[0] if allowed else default_f
+    upper = round(fraud - min_band, 2)
+    band = [t for t, m in allowed if t <= upper and m["recall"] >= suspicious_recall]
+    susp = min(band, key=lambda t: abs(t - default_s)) if band else max(0.05, upper)
+    return min(susp, fraud), fraud
 
 
 def bootstrap_f1_diff(y_true, p_a, t_a, p_b, t_b, n: int = 1000, seed: int = SEED) -> dict:

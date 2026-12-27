@@ -2,12 +2,13 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from functools import cached_property
 
 import numpy as np
 from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.naive_bayes import MultinomialNB
 from sklearn.pipeline import FeatureUnion, Pipeline
@@ -62,6 +63,22 @@ def build_candidates() -> dict[str, BaseEstimator]:
 
 
 BASELINES = ("keyword_rules", "naive_bayes_tfidf")
+# FR-3 requires the terms behind a result, so only linear models can be deployed; the others are reported for comparison.
+EXPLAINABLE = ("logreg_tfidf", "linear_svm_tfidf")
+
+
+# Tokens that normalize() puts in place of links and numbers, as shown to the user.
+_PLACEHOLDERS = {"url": "[link]", "num": "[number]"}
+# The scikit-learn list also contains words that matter in fraud messages.
+_FUNCTION_WORDS = ENGLISH_STOP_WORDS - {"amount", "bill", "call", "detail", "fill", "find", "interest", "name", "system"}
+
+
+def _readable(term: str) -> str | None:
+    """Term as shown to the user, or None when it consists only of function words and placeholders."""
+    words = term.split()
+    if all(w in _FUNCTION_WORDS or w == "num" for w in words):
+        return None
+    return " ".join(_PLACEHOLDERS.get(w, w) for w in words)
 
 
 def _linear_coef(clf):
@@ -89,6 +106,13 @@ class FraudModel:
     def p_fraud(self, texts: list[str]) -> np.ndarray:
         return self.estimator.predict_proba(texts)[:, 1]
 
+    def explain(self, text: str, k: int = 5) -> tuple[float, list[dict]]:
+        """Fraud probability and top terms of one message; the text is vectorised only once."""
+        if self._terms is None:
+            return float(self.p_fraud([text])[0]), []
+        x = self.estimator[:-1].transform([text])
+        return float(self.estimator[-1].predict_proba(x)[0, 1]), self._top_terms(x, k)
+
     def classify(self, p: float) -> str:
         if p >= self.threshold_fraudulent:
             return "fraudulent"
@@ -96,25 +120,30 @@ class FraudModel:
             return "suspicious"
         return "safe"
 
-    def top_terms(self, text: str, k: int = 5) -> list[dict]:
-        """Terms that pushed the score towards fraud (linear models only)."""
+    @cached_property
+    def _terms(self) -> tuple | None:
+        """Feature names and coefficients. Building tens of thousands of names takes longer than a prediction."""
         est = self.estimator
-        if not isinstance(est, Pipeline):
-            return []
-        coef = _linear_coef(est[-1])
-        if coef is None:
-            return []
-        x = est[:-1].transform([text])
-        names = est[:-1].get_feature_names_out() if hasattr(est[:-1], "get_feature_names_out") else None
-        if names is None:
-            return []
+        coef = _linear_coef(est[-1]) if isinstance(est, Pipeline) else None
+        return None if coef is None else (est[:-1].get_feature_names_out(), coef)
+
+    def top_terms(self, text: str, k: int = 5) -> list[dict]:
+        return self.explain(text, k)[1]
+
+    def _top_terms(self, x, k: int) -> list[dict]:
+        """Words and word pairs that pushed the score towards fraud (linear models only).
+
+        Character n-grams and function words ("to", "your") also take part in the score, but they explain
+        nothing to a reader and are left out here.
+        """
+        names, coef = self._terms
         contrib = x.multiply(coef).tocsr()
-        idx = contrib.indices[np.argsort(-contrib.data)][:k]
-        vals = dict(zip(contrib.indices, contrib.data))
         out = []
-        for i in idx:
-            if vals[i] <= 0:
+        for i in sorted(range(len(contrib.data)), key=lambda j: -contrib.data[j]):
+            weight, name = float(contrib.data[i]), str(names[contrib.indices[i]])
+            if weight <= 0 or len(out) == k:
                 break
-            term = str(names[i]).split("__", 1)[-1]
-            out.append({"term": term, "weight": round(float(vals[i]), 4)})
+            term = None if name.startswith("char__") else _readable(name.split("__", 1)[-1])
+            if term:
+                out.append({"term": term, "weight": round(weight, 4)})
         return out

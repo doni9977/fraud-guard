@@ -16,7 +16,8 @@ It implements the data preparation from `docs/dataset-plan.md`, the evaluation p
 | Inference API: `POST /predict`, `GET /healthz` | `fraudguard_ml/service.py` |
 | Manual relabelling of source spam, agreement (kappa) | `fraudguard_ml/relabel.py` |
 | Dataset download and checksums | `scripts/download_data.py` |
-| Automated tests (27) | `tests/` |
+| Language check and rule-based score for unsupported languages | `fraudguard_ml/language.py` |
+| Automated tests | `tests/` |
 
 ## Run on a new machine (one command)
 
@@ -69,15 +70,41 @@ curl -s localhost:8000/predict -H 'Content-Type: application/json' \
 
 `POST /predict {"text": "..."}` returns `p_fraud` (0–1), `indicators` (type, title, evidence, severity — only
 those present in the text, empty list if none), `top_terms` (terms that pushed the score towards fraud),
-`model_version` and `processing_time_ms`. The service does not assign the risk level: the Go backend maps
+`model_version`, `language_supported` and `processing_time_ms`. The service does not assign the risk level: the Go backend maps
 `p_fraud` to Safe / Suspicious / Fraudulent with the thresholds of `model_version` (see `GET /healthz`).
 Errors: `422` for empty or >10,000-character text, `503` when no model artifact is loaded.
 
+## Results
+
+Run `linear_svm_tfidf-20261227-140613`, full report in `artifacts/metrics.json`. D1 + D2 after deduplication:
+5311 messages, 384 of them fraud; the test split has 57 fraud messages.
+
+| | Test split |
+|---|---|
+| Macro F1 | 0.9769 (95% CI 0.9543–0.9952) |
+| Precision / recall (fraud) | 0.9333 / 0.9825 |
+| False positive rate | 0.0054 |
+| Confusion matrix | TN 736, FP 4, FN 1, TP 56 |
+| Thresholds (validation split) | suspicious 0.19, fraudulent 0.29 |
+
+- **RQ1:** the targets for F1 and FPR are met. The model is better than the keyword rules (F1 difference 0.1698, CI
+  0.1118…0.2328), but the advantage over Naive Bayes is **not significant** (0.0209, CI -0.003…0.0474),
+  so the hypothesis is not fully confirmed.
+- **RQ2:** recall on the external Smishtank set is 0.8588 against 0.9825 on the test split, a drop of
+  12.4 points. The hypothesis allowed 10, so it is **not confirmed**.
+
+**What changed after the first run** (`artifacts/metrics-20261227-001420.json`: test F1 0.9857, Smishtank recall 0.6789).
+Links are recognised in any domain zone; ties between equally good thresholds are resolved towards 0.30 / 0.70; only models
+that can explain a result (FR-3) may be selected. These changes use the training and validation splits only, but they were
+made after the first test and Smishtank results were known, so both runs must be reported.
+
 ## Status and limitations
 
-- The pipeline and the API run end to end; all tests pass.
+- **English only.** For Cyrillic text the probability of the model is meaningless (an ordinary Russian greeting scored 0.94),
+  so such text is scored by the indicator rules under the version `rules-1.0` with `language_supported: false`. The weights
+  of the rules are expert values and their quality has not been measured.
 - Source "spam" messages are **excluded** until they are relabelled with the guideline (`--relabels`), because
-  promotional spam is not fraud. Results on D1 + D2 are recorded in `artifacts/metrics.json` once the data is
-  downloaded; no numbers are reported before that.
+  promotional spam is not fraud.
+- The training data has very few legitimate service messages (banks, deliveries), so false alarms on them are likely.
 - `artifacts/` and `data/raw/` are not committed (`.gitignore`): model files and raw data are rebuilt from the
   sources and checksums.

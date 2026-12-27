@@ -23,3 +23,9 @@ def test_bootstrap_detects_a_clearly_better_model():
     good, bad = y.astype(float), np.zeros(len(y))
     res = bootstrap_f1_diff(y, good, 0.5, bad, 0.5, n=200)
     assert res["better"] and res["ci95"][0] > 0
+
+
+def test_threshold_ties_go_to_the_documented_defaults():
+    # Perfect separation between 0.1 and 0.9: every threshold in between has the same F1.
+    y, p = np.array([0] * 50 + [1] * 50), np.array([0.1] * 50 + [0.9] * 50)
+    assert tune_thresholds(y, p) == (0.30, 0.70)
