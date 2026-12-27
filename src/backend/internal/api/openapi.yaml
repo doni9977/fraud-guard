@@ -1,0 +1,214 @@
+openapi: 3.0.3
+info:
+  title: FraudGuard API
+  version: 1.0.0
+  description: |
+    Analysis of text messages for signs of fraud. The raw message text is never stored: only a hash, a short
+    masked preview, the result and its explanation. At most 100 requests per minute from one IP address.
+servers:
+  - url: http://localhost:8080
+paths:
+  /healthz:
+    get:
+      summary: The process is running
+      responses:
+        "200": { description: OK }
+  /readyz:
+    get:
+      summary: The database and the ML service are available
+      responses:
+        "200": { description: Ready }
+        "503": { description: At least one dependency is unavailable }
+  /api/v1/openapi.yaml:
+    get:
+      summary: This specification
+      responses:
+        "200": { description: OpenAPI document }
+  /api/v1/analyze:
+    post:
+      summary: Analyze a manually submitted message
+      description: No account is needed. With X-Session-ID the result is added to the history of that session.
+      security: [{}, { session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                message: { type: string, minLength: 1, maxLength: 10000 }
+                language: { type: string, enum: [en, ru, kk] }
+                source: { type: string, enum: [web], default: web }
+      responses:
+        "200": { $ref: "#/components/responses/Analysis" }
+        "400": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/Error" }
+  /api/v1/messages/ingest:
+    post:
+      summary: Receive a normalized message from the Telegram bot or the SMS app
+      description: >
+        Sending the same message_id again with the same API key returns the stored analysis with duplicate = true.
+      security: [{ apiKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message_id, source, message, received_at]
+              properties:
+                message_id: { type: string, minLength: 1, maxLength: 128 }
+                source: { type: string, enum: [telegram, sms] }
+                message: { type: string, minLength: 1, maxLength: 10000 }
+                language: { type: string, enum: [en, ru, kk] }
+                received_at: { type: string, format: date-time }
+                sender: { type: string, description: Accepted for compatibility and not stored. }
+      responses:
+        "200": { $ref: "#/components/responses/Analysis" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "503": { $ref: "#/components/responses/Error" }
+  /api/v1/analyses:
+    get:
+      summary: History of a browser session or of a channel adapter, newest first
+      security: [{ session: [] }, { apiKey: [] }]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        "200":
+          description: Stored analyses with masked indicator evidence
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Analysis" } }
+                  total: { type: integer }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+    delete:
+      summary: Delete all analyses and reports of the session or adapter
+      security: [{ session: [] }, { apiKey: [] }]
+      responses:
+        "200":
+          description: Number of deleted analyses
+          content:
+            application/json:
+              schema: { type: object, properties: { deleted: { type: integer } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/v1/feedback:
+    post:
+      summary: Report an incorrect result
+      description: The analysis must belong to the session or adapter. A new report replaces the previous one.
+      security: [{ session: [] }, { apiKey: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [analysis_id, correct_label]
+              properties:
+                analysis_id: { type: string, format: uuid }
+                correct_label: { $ref: "#/components/schemas/Classification" }
+                comment: { type: string, maxLength: 500 }
+      responses:
+        "200":
+          description: Recorded
+          content:
+            application/json:
+              schema: { type: object, properties: { status: { type: string, enum: [recorded] } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+components:
+  securitySchemes:
+    apiKey: { type: apiKey, in: header, name: X-API-Key }
+    session: { type: apiKey, in: header, name: X-Session-ID, description: Random UUID created by the web app }
+  responses:
+    Analysis:
+      description: Result of the analysis
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Analysis" }
+    Error:
+      description: The request was not processed
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    RateLimited:
+      description: Too many requests
+      headers:
+        Retry-After: { schema: { type: integer }, description: Seconds until the next request is allowed }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+  schemas:
+    Classification: { type: string, enum: [safe, suspicious, fraudulent] }
+    Error:
+      type: object
+      required: [error, message]
+      properties:
+        error: { type: string, example: empty_message }
+        message: { type: string }
+    Analysis:
+      type: object
+      required: [id, classification, confidence, risk_level, indicators, top_terms, warning, source,
+                 language_supported, model_version, processing_time_ms, created_at, preview]
+      properties:
+        id: { type: string, format: uuid }
+        classification: { $ref: "#/components/schemas/Classification" }
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 0.99
+          description: >
+            Position on the risk scale, where the thresholds of the model version are 0.30 (suspicious) and
+            0.70 (fraudulent); for safe it is 1 minus the position. It is not a calibrated probability.
+        risk_level: { type: string, enum: [low, medium, high] }
+        indicators:
+          type: array
+          description: Only the indicators present in the text; empty when there are none
+          items:
+            type: object
+            properties:
+              type: { type: string, example: suspicious_url }
+              title: { type: string }
+              evidence: { type: string }
+              severity: { type: string, enum: [low, medium, high] }
+        top_terms:
+          type: array
+          maxItems: 5
+          description: Words that pushed the model towards fraud
+          items:
+            type: object
+            properties:
+              term: { type: string }
+              weight: { type: number }
+        warning:
+          type: object
+          properties:
+            show: { type: boolean }
+            title: { type: string }
+            text: { type: string }
+        source: { type: string, enum: [web, telegram, sms] }
+        language: { type: string, enum: [en, ru, kk] }
+        language_supported:
+          type: boolean
+          description: false when the model was not trained on this language and only the indicator rules were used
+        model_version: { type: string }
+        processing_time_ms: { type: integer }
+        created_at: { type: string, format: date-time }
+        preview: { type: string, description: First 80 characters with links and digits masked }
+        duplicate: { type: boolean, description: true for a repeated channel delivery }
