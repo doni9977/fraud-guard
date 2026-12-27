@@ -56,4 +56,4 @@ flowchart LR
 
 **Alternatives.** A single VPS with Docker Compose was considered; managed hosting was chosen for automatic TLS and no server maintenance (see `docs/technology-comparison.md`). Docker Compose is still used for local development.
 
-**Limitations.** Free plans may stop idle services, so the first request after a pause can be slow (cold start). Cold start is measured separately from the latency target (NFR-1). The Android app is installed from an APK, not from Google Play.
+**Limitations.** Free plans may stop idle services, so the first request after a pause can be slow (cold start). Cold start is measured separately from the latency target (NFR-01). The Android app is installed from an APK, not from Google Play.

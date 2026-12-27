@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_MESSAGE_LENGTH, validateMessage } from './validation';
 
-describe('validateMessage (FR-1)', () => {
+describe('validateMessage (FR-01)', () => {
   it('rejects empty and whitespace-only input', () => {
     expect(validateMessage('')).toBe('empty');
     expect(validateMessage('   \n\t ')).toBe('empty');

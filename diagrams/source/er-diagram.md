@@ -66,6 +66,6 @@ erDiagram
 
 **Constraints.** `UNIQUE (source, external_msg_id)` makes channel delivery idempotent. Every analysis references the model version that produced it, so stored results can be reproduced with the same thresholds.
 
-**Privacy (NFR-6).** The raw message text is not stored: only its SHA-256 hash and a short preview in which links, phone numbers and digits are masked. API keys are stored as hashes.
+**Privacy (NFR-06).** The raw message text is not stored: only its SHA-256 hash and a short preview in which links, phone numbers and digits are masked. API keys are stored as hashes.
 
-**Deferred.** `users` and `feedback` belong to FR-6 and FR-7 (Could). Until then `user_id` stays empty and web history is linked to the browser session.
+**Deferred.** `users` and `feedback` belong to FR-06 and FR-07 (Could). Until then `user_id` stays empty and web history is linked to the browser session.

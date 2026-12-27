@@ -46,7 +46,7 @@ To ensure high model precision and timely engineering execution, strict project 
 
 ### In-Scope
 - **Text-based Message Analysis**: Evaluation of textual content entered through the web interface or received through the Telegram bot and the Android SMS app.
-- **Three-level Risk Classification**: A binary fraud-probability model whose output is mapped to *Safe*, *Suspicious* or *Fraudulent* (FR-2). Fraud type labels (spam, phishing, impersonation, etc.) are not predicted by the model; they appear only as indicators in the explanation.
+- **Three-level Risk Classification**: A binary fraud-probability model whose output is mapped to *Safe*, *Suspicious* or *Fraudulent* (FR-02). Fraud type labels (spam, phishing, impersonation, etc.) are not predicted by the model; they appear only as indicators in the explanation.
 - **Explainability & Confidence Scoring**: Providing confidence percentages and indicator signals (e.g., suspicious keywords, deceptive urgency markers, link anomalies).
 - **Interactive Web Interface**: A responsive web portal for submitting content and inspecting historical submission insights.
 - **RESTful API**: Standardized backend interfaces for submitting analysis requests and fetching classifications.
@@ -64,7 +64,7 @@ To ensure high model precision and timely engineering execution, strict project 
 
 Upon completion of the diploma project, the platform will deliver:
 1. **High Classification Accuracy**: An operational machine learning model achieving a balanced **F1-score $\ge$ 0.85** on benchmark test datasets containing real-world fraud and legitimate messages.
-2. **Fast Response**: Server-side analysis within 2 seconds at the 95th percentile for 100 concurrent users (NFR-1, NFR-3).
+2. **Fast Response**: Server-side analysis within 2 seconds at the 95th percentile for 100 concurrent users (NFR-01, NFR-03).
 3. **Transparent Reasoning**: User-facing indicators highlighting the rationale behind flagged texts to raise digital literacy.
 4. **End-to-End Deployed Architecture**: Fully cloud-hosted, reproducible services orchestrated via automated continuous integration and continuous deployment (CI/CD).
 
@@ -193,9 +193,9 @@ The platform architecture is formally modeled across six diagrams. Editable Merm
 
 | # | Diagram | Description | Source and exports | Requirements |
 |---|---|---|---|---|
-| 1 | **System Context Diagram** | Platform as one system, people and external systems around it | [Source](./diagrams/source/system-context.md) · [SVG](./diagrams/exports/system-context.svg) · [PNG](./diagrams/exports/system-context.png) | FR-1, FR-5, FR-11, FR-12, NFR-5 |
-| 2 | **Use Case Diagram** | Actors and use cases UC-01–UC-10 | [Source](./diagrams/source/use-case.md) · [SVG](./diagrams/exports/use-case.svg) · [PNG](./diagrams/exports/use-case.png) | FR-1–FR-8, FR-11, FR-12 |
-| 3 | **Component Diagram** | Frontend, Go, Python, and PostgreSQL components | [Source](./diagrams/source/component-diagram.md) · [SVG](./diagrams/exports/component-diagram.svg) · [PNG](./diagrams/exports/component-diagram.png) | FR-1–FR-7, FR-11, FR-12, NFR-4 |
-| 4 | **Data Flow Diagram** | Web and external channel message processing | [Source](./diagrams/source/data-flow.md) · [SVG](./diagrams/exports/data-flow.svg) · [PNG](./diagrams/exports/data-flow.png) | FR-1, FR-2, FR-3, FR-4, FR-11 |
-| 5 | **Sequence Diagram** | Request-response flow across services | [Source](./diagrams/source/sequence-diagram.md) · [SVG](./diagrams/exports/sequence-diagram.svg) · [PNG](./diagrams/exports/sequence-diagram.png) | FR-1, FR-2, FR-3, FR-4, NFR-1 |
-| 6 | **ER Diagram** | PostgreSQL entities, relationships, and privacy fields | [Source](./diagrams/source/er-diagram.md) · [SVG](./diagrams/exports/er-diagram.svg) · [PNG](./diagrams/exports/er-diagram.png) | FR-2, FR-4, FR-6, FR-7, FR-11, NFR-6 |
+| 1 | **System Context Diagram** | Platform as one system, people and external systems around it | [Source](./diagrams/source/system-context.md) · [SVG](./diagrams/exports/system-context.svg) · [PNG](./diagrams/exports/system-context.png) | FR-01, FR-05, FR-11, FR-12, NFR-05 |
+| 2 | **Use Case Diagram** | Actors and use cases UC-01–UC-10 | [Source](./diagrams/source/use-case.md) · [SVG](./diagrams/exports/use-case.svg) · [PNG](./diagrams/exports/use-case.png) | FR-01–FR-08, FR-11, FR-12 |
+| 3 | **Component Diagram** | Frontend, Go, Python, and PostgreSQL components | [Source](./diagrams/source/component-diagram.md) · [SVG](./diagrams/exports/component-diagram.svg) · [PNG](./diagrams/exports/component-diagram.png) | FR-01–FR-07, FR-11, FR-12, NFR-04 |
+| 4 | **Data Flow Diagram** | Web and external channel message processing | [Source](./diagrams/source/data-flow.md) · [SVG](./diagrams/exports/data-flow.svg) · [PNG](./diagrams/exports/data-flow.png) | FR-01, FR-02, FR-03, FR-04, FR-11 |
+| 5 | **Sequence Diagram** | Request-response flow across services | [Source](./diagrams/source/sequence-diagram.md) · [SVG](./diagrams/exports/sequence-diagram.svg) · [PNG](./diagrams/exports/sequence-diagram.png) | FR-01, FR-02, FR-03, FR-04, NFR-01 |
+| 6 | **ER Diagram** | PostgreSQL entities, relationships, and privacy fields | [Source](./diagrams/source/er-diagram.md) · [SVG](./diagrams/exports/er-diagram.svg) · [PNG](./diagrams/exports/er-diagram.png) | FR-02, FR-04, FR-06, FR-07, FR-11, NFR-06 |

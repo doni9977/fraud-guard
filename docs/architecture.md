@@ -87,7 +87,7 @@ Source: [`diagrams/source/use-case.md`](../diagrams/source/use-case.md).
 | **UC-07** | **Receive High-Risk Warning** | End User | Analysis completes with a high-risk decision. | The platform displays risk, reasons, and safety advice; an available adapter may return the warning through its channel. | User is warned before opening a link or sharing sensitive data. |
 | **UC-08** | **View Analytics Dashboard (Could)** | Administrator | Administrator is logged in. | Administrator opens the dashboard and sees the number of analyses, share of each risk class and recent trend. | Administrator sees how the platform is used and how the model behaves. |
 | **UC-09** | **Monitor System Health** | Administrator | Services are deployed. | Administrator checks `/healthz` and `/readyz` of the backend and ML service and the uptime monitor. | Failures are noticed and the service is restarted if needed. |
-| **UC-10** | **Manage Connected Sources (Could)** | End User | User accounts (FR-6) are implemented. | User connects or disconnects the Telegram bot or SMS app and sees the connection status. | A record in `channel_connections` is created, updated or revoked. |
+| **UC-10** | **Manage Connected Sources (Could)** | End User | User accounts (FR-06) are implemented. | User connects or disconnects the Telegram bot or SMS app and sees the connection status. | A record in `channel_connections` is created, updated or revoked. |
 
 ---
 
@@ -104,10 +104,10 @@ The system is decomposed into four discrete functional domains: the Client Prese
 ### 4.2 Backend API (Go)
 - **`HTTP Router (Gin)`:** High-performance HTTP multiplexer responsible for route registration, parameter binding, CORS configuration, and request logging.
 - **`Message Handler`:** Controller layer encapsulating request parsing, schema validation, coordination of calls to the ML Service, and interaction with the database repository.
-- **`API Key Check`:** Validates the API key of the Telegram bot adapter and the Android SMS app on the ingestion endpoint. Web analysis needs no account in the MVP; JWT authentication is added only together with user accounts (FR-6, Could).
+- **`API Key Check`:** Validates the API key of the Telegram bot adapter and the Android SMS app on the ingestion endpoint. Web analysis needs no account in the MVP; JWT authentication is added only together with user accounts (FR-06, Could).
 - **`ML Client`:** Dedicated internal HTTP client responsible for communicating with the Python ML microservice, featuring automated timeouts, connection pooling, and circuit breaker policies.
 - **`Database Repository`:** Data abstraction layer implementing repository patterns for PostgreSQL queries using parameterized SQL or ORM constructs to prevent SQL injection.
-- **`Rate Limiter`:** In-memory token-bucket middleware (100 requests per minute per IP, NFR-4) preventing volumetric request abuse and denial-of-service threats.
+- **`Rate Limiter`:** In-memory token-bucket middleware (100 requests per minute per IP, NFR-04) preventing volumetric request abuse and denial-of-service threats.
 - **`Message Ingestion API`:** Protected endpoint accepting normalized payloads from the Android SMS app and the Telegram bot adapter; `(source, message_id)` makes repeated deliveries idempotent.
 - **`Risk Policy`:** Maps the fraud probability to Safe / Suspicious / Fraudulent with the thresholds of the current model version and builds the warning, without deleting or blocking the original message.
 
@@ -119,7 +119,7 @@ The system is decomposed into four discrete functional domains: the Client Prese
 - **`Explainer`:** Post-hoc feature attribution engine (utilizing linear coefficient extraction or LIME-inspired token perturbation) computing token-level contribution scores to explain why a message was flagged.
 
 ### 4.4 Database (PostgreSQL)
-- **`users` Table (Could):** User credentials with hashed passwords and roles; added only with FR-6.
+- **`users` Table (Could):** User credentials with hashed passwords and roles; added only with FR-06.
 - **`model_versions` Table:** Version, algorithm, the two risk thresholds fixed on the validation split, and test metrics; every analysis references the version that produced it.
 - **`analyses` Table:** Central audit log recording source metadata, optional redacted previews or hashes, classification verdicts, confidence probabilities, response latency, and associated user IDs. Full private message bodies are not retained by default. `(source, external_msg_id)` is unique, so a repeated delivery from a channel does not create a second record.
 - **`feedback` Table (Could):** Human-in-the-loop annotations linked to `analyses`, capturing whether the user agreed with the classification, corrected labels, and submitted commentary.
@@ -135,7 +135,7 @@ Source: [`diagrams/source/component-diagram.md`](../diagrams/source/component-di
 
 ## 5. Data Flow
 
-The end-to-end data processing lifecycle is synchronous. The target is server-side processing within 2 seconds at the 95th percentile (NFR-1).
+The end-to-end data processing lifecycle is synchronous. The target is server-side processing within 2 seconds at the 95th percentile (NFR-01).
 
 ### Step-by-Step Flow Description
 
@@ -144,10 +144,10 @@ The end-to-end data processing lifecycle is synchronous. The target is server-si
 3. **Gateway Verification:** The Go `HTTP Router` applies rate limiting checks. The `Message Handler` validates the incoming JSON body and extracts request metadata (timestamp, client IP).
 4. **ML Service Invocation:** The Go `ML Client` serializes the message text and dispatches an internal HTTP `POST /predict` call to the Python ML microservice.
 5. **Preprocessing & Feature Extraction:** The Python `Text Preprocessor` cleans and normalizes the text string, removing noise and converting URLs and phone numbers into standardized tokens. The `Feature Extractor` transforms tokens into numerical vectors.
-6. **Inference & Explainability:** The `Classifier` computes the fraud probability $P_{\text{fraud}}$, which is mapped to *Safe*, *Suspicious* or *Fraudulent* by the thresholds in FR-2. The `Explainer` determines the top $k$ tokens that exerted the strongest influence on the score and adds rule-based indicators (urgency, suspicious link, request for codes or money).
+6. **Inference & Explainability:** The `Classifier` computes the fraud probability $P_{\text{fraud}}$, which is mapped to *Safe*, *Suspicious* or *Fraudulent* by the thresholds in FR-02. The `Explainer` determines the top $k$ tokens that exerted the strongest influence on the score and adds rule-based indicators (urgency, suspicious link, request for codes or money).
 7. **Inference Response:** The Python ML service returns the fraud probability, the indicators, the top model terms and the model version. It does not assign the risk level.
 8. **Risk Decision:** The Go backend maps the probability to a risk level with the thresholds of that model version and builds the warning for Fraudulent results.
-9. **Data Persistence:** The Go backend's `DB Repository` executes a SQL `INSERT` into the `analyses` table in PostgreSQL, recording the message hash, verdict, risk level, indicators and metadata. The raw message text is not stored (NFR-6).
+9. **Data Persistence:** The Go backend's `DB Repository` executes a SQL `INSERT` into the `analyses` table in PostgreSQL, recording the message hash, verdict, risk level, indicators and metadata. The raw message text is not stored (NFR-06).
 10. **Channel Warning:** For messages from the Telegram bot or the SMS app, the adapter shows the warning as a bot reply or a phone notification.
 11. **Client Response:** The Go backend packages the analysis result into a standard HTTP 200 JSON response and delivers it to the React frontend.
 12. **Visual Result Rendering:** The React `ResultDisplay` component renders the threat badge, confidence bar, and highlighted keywords for the user.

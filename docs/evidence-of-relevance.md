@@ -215,13 +215,13 @@ The survey results support the following decisions:
 
 | Survey finding | Related project requirement or document |
 |---|---|
-| Need to submit suspicious text | FR-1, prototype scenarios |
-| Need for classification and indicators | FR-2, FR-3, ML pipeline |
-| Interest in link and manipulation analysis | FR-2, FR-3, model feature plan |
+| Need to submit suspicious text | FR-01, prototype scenarios |
+| Need for classification and indicators | FR-02, FR-03, ML pipeline |
+| Interest in link and manipulation analysis | FR-02, FR-03, model feature plan |
 | SMS and messenger usage | FR-11, system context, data-flow diagram |
 | High-risk warning and safety advice | FR-12, risk policy, notification flow |
-| Need for history and feedback | FR-4, FR-7, ER diagram |
-| Privacy and trust concerns | NFR-6, privacy policy, architecture decisions |
+| Need for history and feedback | FR-04, FR-07, ER diagram |
+| Privacy and trust concerns | NFR-06, privacy policy, architecture decisions |
 
 ## 9. Planned Interviews
 

@@ -110,3 +110,41 @@ The survey evidence is based on a small group of 20 respondents and is
 descriptive rather than statistically representative. It supports the
 relevance of the problem and the proposed feature priorities, but it does not
 prove model accuracy or system performance.
+
+## 7. PA2 Review Record (Project Plan, Requirements and Design)
+
+> **Status (22 December 2026): pending.** The supervisor has not answered since the request of 11 December 2026 in Microsoft Teams. PA2 was prepared without his comments; the package will be shown to him when he is available, and his comments will be added below with the date and the response to each. Nothing in this section is written in his name.
+
+### 7.1 Requests sent
+
+| Date | Channel | What was asked |
+|---|---|---|
+| 11 Dec 2026 | Microsoft Teams | Team change, confirmation of the PA1 feedback record, open questions on scope |
+| _to be filled by the student_ | Microsoft Teams / e-mail | Review of the PA2 package; which national requirements must be considered (see `docs/standards-check.md`, section 3) |
+
+### 7.2 Items the supervisor is asked to review
+
+1. Requirement IDs, priorities and acceptance tests (`docs/requirements.md`, sections 2–7).
+2. Architecture views and ADR-001 … ADR-005 (`docs/architecture.md`, `docs/adr/`).
+3. National requirements: is the Law of the Republic of Kazakhstan No. 94-V on personal data sufficient, or should other acts be added?
+4. Project plan, effort estimate and the scope cut if the plan slips (`docs/project-plan.md`).
+5. Risk register, especially R4 (hosting cost) and R8 (Android SMS permissions) (`docs/risk-register.md`).
+
+### 7.3 Supervisor comments and how they were addressed
+
+| # | Date | Comment (supervisor's words, short) | Response / change | Commit or PR |
+|---|---|---|---|---|
+| — | — | No comments received yet | — | — |
+
+### 7.4 How the earlier recommendations (section 3) are addressed in PA2
+
+| Rec. | Addressed by |
+|---|---|
+| 1. Web workflow as guaranteed MVP | Backlog order in `docs/requirements.md` §7 (web before channels); ADR-004; risk R8 fallback |
+| 2. Distinguish implemented / planned / prototype | Status column of the acceptance tests (§6 of the SRS) |
+| 3. Labelled dataset and baseline evaluation | Proof of concept `src/ml/`: label policy, deduplication, two baselines, metrics with confusion matrix; real-data run is task T1–T2 |
+| 4. No unmeasured values as results | All figures in the plan and ADRs marked as estimates; metrics come only from `artifacts/metrics.json` |
+| 5. Privacy and retention | ADR-005, NFR-06, AT-11, `docs/standards-check.md` §3 |
+| 6. Tests for invalid input, duplicates, notifications, dependency failures | AT-01, AT-08, AT-09, AT-16; `test_service.py` (422, 503) |
+| 7. Future features outside the MVP | Could items kept in the backlog without tasks (§7 of the SRS) |
+| 8. Branches, PRs, YouTrack | Each backlog item mapped to a DIP task; PA2 changes go through a pull request |
