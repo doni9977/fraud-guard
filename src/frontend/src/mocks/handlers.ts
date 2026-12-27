@@ -13,6 +13,8 @@ export const handlers = [
     await simulateLatency();
     return HttpResponse.json({ ...buildMockAnalysis(body.message), source: body.source });
   }),
+  http.get('*/api/v1/analyses', () => HttpResponse.json({ items: [], total: 0 })),
+  http.delete('*/api/v1/analyses', () => HttpResponse.json({ deleted: 0 })),
   http.post('*/api/v1/feedback', async ({ request }) => {
     const body = (await request.json()) as FeedbackRequest;
     if (!body.analysis_id) {

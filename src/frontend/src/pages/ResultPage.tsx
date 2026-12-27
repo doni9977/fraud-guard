@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlertTriangle, ChevronRight, Lock, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, ChevronRight, Info, Lock, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
 import type { Classification } from '../api/types';
@@ -8,6 +8,7 @@ import { HighlightedMessage } from '../components/analysis/HighlightedMessage';
 import { IndicatorCard } from '../components/analysis/IndicatorCard';
 import { ResultWarning } from '../components/analysis/ResultWarning';
 import { RiskBar } from '../components/analysis/RiskBar';
+import { TopTerms } from '../components/analysis/TopTerms';
 import { SourceLabel } from '../components/ui/SourceLabel';
 import { btnLink, btnPrimary, btnSecondary, card, eyebrow, pill } from '../components/ui/styles';
 import { formatDate, formatTime, percent, riskPosition } from '../lib/format';
@@ -119,6 +120,16 @@ export function ResultPage() {
 
       <ResultWarning classification={analysis.classification} />
 
+      {analysis.language_supported === false && (
+        <div className="flex gap-4 rounded-2xl border border-sky-200 bg-sky-50 p-5 text-sky-950">
+          <Info aria-hidden="true" className="h-6 w-6 shrink-0" />
+          <div>
+            <p className="font-semibold">{t('result.unsupported.title')}</p>
+            <p className="mt-1 text-sm">{t('result.unsupported.text')}</p>
+          </div>
+        </div>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           <section aria-labelledby="explanation-title" className={`${card} p-6 sm:p-8`}>
@@ -139,6 +150,9 @@ export function ResultPage() {
                   ))}
                 </ul>
               </>
+            )}
+            {!isSafe && analysis.top_terms && analysis.top_terms.length > 0 && (
+              <TopTerms terms={analysis.top_terms} />
             )}
           </section>
 

@@ -1,3 +1,5 @@
+import { getSessionId } from '../lib/sessionId';
+
 export type ApiErrorKind = 'rate_limited' | 'timeout' | 'network' | 'server' | 'bad_request';
 
 export class ApiError extends Error {
@@ -15,20 +17,24 @@ export class ApiError extends Error {
 export const API_BASE_URL: string = import.meta.env.VITE_API_URL ?? '';
 export const REQUEST_TIMEOUT_MS = 10_000;
 
-export async function postJson<TBody, TResponse>(
+async function request<TResponse>(
+  method: 'GET' | 'POST' | 'DELETE',
   path: string,
-  body: TBody,
-  timeoutMs: number = REQUEST_TIMEOUT_MS,
+  body?: unknown,
 ): Promise<TResponse> {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(body),
+      method,
+      headers: {
+        Accept: 'application/json',
+        'X-Session-ID': getSessionId(),
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
       signal: controller.signal,
     });
   } catch (error) {
@@ -46,3 +52,8 @@ export async function postJson<TBody, TResponse>(
 
   return (await response.json()) as TResponse;
 }
+
+export const getJson = <TResponse>(path: string) => request<TResponse>('GET', path);
+export const deleteJson = <TResponse>(path: string) => request<TResponse>('DELETE', path);
+export const postJson = <TBody, TResponse>(path: string, body: TBody) =>
+  request<TResponse>('POST', path, body);

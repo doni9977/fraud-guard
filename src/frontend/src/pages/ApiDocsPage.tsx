@@ -11,13 +11,13 @@ interface Endpoint {
   id: EndpointId;
   method: 'GET' | 'POST';
   path: string;
-  planned?: boolean;
   headers: { name: string; value: string; required: boolean }[];
   request: string;
   response: string;
 }
 
-const AUTH = { name: 'Authorization', value: 'Bearer API_KEY', required: true };
+const API_KEY = { name: 'X-API-Key', value: 'API_KEY', required: true };
+const SESSION = { name: 'X-Session-ID', value: 'UUID', required: true };
 const JSON_TYPE = { name: 'Content-Type', value: 'application/json', required: true };
 
 const ENDPOINTS: Endpoint[] = [
@@ -25,7 +25,7 @@ const ENDPOINTS: Endpoint[] = [
     id: 'analyze',
     method: 'POST',
     path: '/api/v1/analyze',
-    headers: [AUTH, JSON_TYPE],
+    headers: [{ ...SESSION, required: false }, JSON_TYPE],
     request: JSON.stringify(
       {
         message:
@@ -56,6 +56,8 @@ const ENDPOINTS: Endpoint[] = [
           text: 'Do not open links or share personal information.',
         },
         source: 'web',
+        top_terms: [{ term: 'gift', weight: 0.41 }],
+        language_supported: true,
         model_version: 'baseline-0.1',
         processing_time_ms: 120,
       },
@@ -67,12 +69,12 @@ const ENDPOINTS: Endpoint[] = [
     id: 'ingest',
     method: 'POST',
     path: '/api/v1/messages/ingest',
-    headers: [AUTH, JSON_TYPE],
+    headers: [API_KEY, JSON_TYPE],
     request: JSON.stringify(
       {
         message_id: 'tg-000123',
         source: 'telegram',
-        text: 'Your account will be blocked today. Send the code from SMS.',
+        message: 'Your account will be blocked today. Send the code from SMS.',
         language: 'en',
         received_at: '2026-10-22T12:00:00Z',
       },
@@ -96,8 +98,7 @@ const ENDPOINTS: Endpoint[] = [
     id: 'analyses',
     method: 'GET',
     path: '/api/v1/analyses',
-    planned: true,
-    headers: [AUTH],
+    headers: [SESSION],
     request: 'GET /api/v1/analyses?limit=20',
     response: JSON.stringify(
       {
@@ -121,7 +122,7 @@ const ENDPOINTS: Endpoint[] = [
     id: 'feedback',
     method: 'POST',
     path: '/api/v1/feedback',
-    headers: [AUTH, JSON_TYPE],
+    headers: [SESSION, JSON_TYPE],
     request: JSON.stringify(
       {
         analysis_id: 'a1b2c3d4',
@@ -247,11 +248,6 @@ export function ApiDocsPage() {
                       <code className="font-mono font-semibold text-slate-900">
                         {endpoint.path}
                       </code>
-                      {endpoint.planned && (
-                        <span className={`${pill} bg-slate-100 text-slate-700`}>
-                          {t('api.planned')}
-                        </span>
-                      )}
                       <span className="flex-1 text-sm text-slate-600">
                         {t(`api.ep.${endpoint.id}.summary`)}
                       </span>

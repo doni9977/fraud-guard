@@ -18,6 +18,12 @@ export interface Indicator {
   severity: Severity;
 }
 
+/** A word or word pair that pushed the model towards fraud. */
+export interface TopTerm {
+  term: string;
+  weight: number;
+}
+
 export interface Warning {
   show: boolean;
   title: string;
@@ -40,6 +46,16 @@ export interface Analysis {
   source: MessageSource;
   model_version: string;
   processing_time_ms: number;
+  top_terms?: TopTerm[];
+  /** false when the model does not know the language and only the indicator rules were used */
+  language_supported?: boolean;
+}
+
+/** An analysis from the server history. The message text itself is never returned. */
+export interface StoredAnalysis extends Analysis {
+  created_at: string;
+  preview: string;
+  language?: Exclude<MessageLanguage, 'auto'>;
 }
 
 export interface FeedbackRequest {

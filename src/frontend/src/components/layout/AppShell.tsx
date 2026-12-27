@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation } from 'react-router-dom';
+import { useHistorySync } from '../../hooks/useHistorySync';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
 
@@ -8,6 +9,7 @@ export function AppShell() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  useHistorySync();
 
   useEffect(() => {
     setMenuOpen(false);

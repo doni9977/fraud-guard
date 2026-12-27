@@ -1,4 +1,10 @@
-import type { Analysis, Classification, MessageLanguage, MessageSource } from '../api/types';
+import type {
+  Analysis,
+  Classification,
+  MessageLanguage,
+  MessageSource,
+  StoredAnalysis,
+} from '../api/types';
 import { createPersistentStore, useStore } from './storage';
 
 export const HISTORY_LIMIT = 50;
@@ -40,6 +46,32 @@ export function addToHistory(entry: HistoryEntry): HistoryEntry[] {
     [entry, ...prev.filter((e) => e.id !== entry.id)].slice(0, HISTORY_LIMIT),
   );
   return historyStore.get();
+}
+
+/** Adds the analyses stored on the server. For known ones the local copy is kept: its preview is not masked. */
+export function mergeServerHistory(items: StoredAnalysis[]) {
+  historyStore.set((prev) => {
+    const known = new Set(prev.map((e) => e.id));
+    const added = items
+      .filter((item) => !known.has(item.id))
+      .map((item): HistoryEntry => {
+        const { created_at: createdAt, preview, language, ...analysis } = item;
+        return {
+          id: item.id,
+          createdAt,
+          preview,
+          classification: item.classification,
+          confidence: item.confidence,
+          source: item.source,
+          language: language ?? 'auto',
+          analysis,
+        };
+      });
+    if (added.length === 0) return prev;
+    return [...prev, ...added]
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+      .slice(0, HISTORY_LIMIT);
+  });
 }
 
 export function clearHistory() {

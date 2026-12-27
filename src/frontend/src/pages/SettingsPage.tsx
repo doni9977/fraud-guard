@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { AlertTriangle, Bell, Globe, Lock, Send, UserRound, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import { deleteAnalyses } from '../api/analyses';
 import { Modal } from '../components/ui/Modal';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Switch } from '../components/ui/Switch';
@@ -97,7 +98,7 @@ export function SettingsPage() {
   const [profileStatus, setProfileStatus] = useState<'saved' | 'invalid' | null>(null);
   const [browserBlocked, setBrowserBlocked] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [deleted, setDeleted] = useState(false);
+  const [deletion, setDeletion] = useState<'pending' | 'done' | 'failed' | null>(null);
 
   const goTo = (id: SectionId) => {
     setActive(id);
@@ -131,12 +132,18 @@ export function SettingsPage() {
     updateSettings({ browserNotifications: granted });
   };
 
-  const deleteMetadata = () => {
-    clearHistory();
-    clearNotifications();
-    clearSessionMessages();
+  const deleteMetadata = async () => {
+    setDeletion('pending');
+    try {
+      await deleteAnalyses();
+      clearHistory();
+      clearNotifications();
+      clearSessionMessages();
+      setDeletion('done');
+    } catch {
+      setDeletion('failed');
+    }
     setConfirmOpen(false);
-    setDeleted(true);
   };
 
   return (
@@ -329,8 +336,15 @@ export function SettingsPage() {
                 {t('settings.privacy.delete')}
               </button>
             </div>
-            <p role="status" className="mt-3 text-sm font-medium text-green-800">
-              {deleted ? t('settings.privacy.deleted') : ''}
+            <p
+              role="status"
+              className={`mt-3 text-sm font-medium ${deletion === 'failed' ? 'text-red-700' : 'text-green-800'}`}
+            >
+              {deletion === 'done'
+                ? t('settings.privacy.deleted')
+                : deletion === 'failed'
+                  ? t('settings.privacy.deleteFailed')
+                  : ''}
             </p>
           </SectionCard>
 
@@ -389,7 +403,12 @@ export function SettingsPage() {
             <button type="button" onClick={() => setConfirmOpen(false)} className={btnSecondary}>
               {t('common.cancel')}
             </button>
-            <button type="button" onClick={deleteMetadata} className={btnDanger}>
+            <button
+              type="button"
+              onClick={() => void deleteMetadata()}
+              disabled={deletion === 'pending'}
+              className={btnDanger}
+            >
               {t('settings.privacy.confirm')}
             </button>
           </div>

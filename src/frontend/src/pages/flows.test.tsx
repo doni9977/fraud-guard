@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
-import type { Analysis } from '../api/types';
+import type { Analysis, StoredAnalysis } from '../api/types';
 import { addToHistory, historyStore, type HistoryEntry } from '../lib/history';
 import { clearSessionMessages } from '../lib/session';
 import { settingsStore } from '../lib/settings';
@@ -283,6 +283,66 @@ describe('Notifications', () => {
   });
 });
 
+describe('Backend integration', () => {
+  const stored = (over: Partial<StoredAnalysis> = {}): StoredAnalysis => ({
+    ...entry('srv').analysis,
+    created_at: '2026-12-01T10:00:00Z',
+    preview: 'Code #### from [link]',
+    ...over,
+  });
+
+  it('shows the server history of this browser and keeps local previews', async () => {
+    addToHistory(entry('known', { preview: 'Local preview' }));
+    const sessions: (string | null)[] = [];
+    server.use(
+      http.get('*/api/v1/analyses', ({ request }) => {
+        sessions.push(request.headers.get('X-Session-ID'));
+        return HttpResponse.json({
+          items: [stored(), stored({ id: 'known', preview: 'Masked preview' })],
+          total: 2,
+        });
+      }),
+    );
+    renderApp('/history');
+    expect(await screen.findByText('Code #### from [link]')).toBeInTheDocument();
+    expect(screen.getByText('Local preview')).toBeInTheDocument();
+    expect(screen.queryByText('Masked preview')).not.toBeInTheDocument();
+    expect(sessions[0]).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('shows the terms of the model and the notice about an unsupported language', async () => {
+    server.use(
+      http.get('*/api/v1/analyses', () =>
+        HttpResponse.json({
+          items: [
+            stored({
+              classification: 'suspicious',
+              top_terms: [{ term: 'verify account', weight: 0.414 }],
+              language_supported: false,
+            }),
+          ],
+          total: 1,
+        }),
+      ),
+    );
+    renderApp('/result/srv');
+    expect(await screen.findByText('verify account')).toBeInTheDocument();
+    expect(screen.getByText('+0.41')).toBeInTheDocument();
+    expect(screen.getByText('The model does not know this language yet')).toBeInTheDocument();
+  });
+
+  it('keeps the local history when the server could not delete the data', async () => {
+    addToHistory(entry('x'));
+    server.use(http.delete('*/api/v1/analyses', () => HttpResponse.json({}, { status: 500 })));
+    const user = userEvent.setup();
+    renderApp('/settings');
+    await user.click(screen.getByRole('button', { name: 'Delete metadata' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+    expect(await screen.findByText(/The data could not be deleted/)).toBeInTheDocument();
+    expect(historyStore.get()).toHaveLength(1);
+  });
+});
+
 describe('Interface language', () => {
   it('switches to Russian from the top bar', async () => {
     const user = userEvent.setup();
@@ -329,8 +389,8 @@ describe('Settings & privacy', () => {
     renderApp('/settings');
     await user.click(screen.getByRole('button', { name: 'Delete metadata' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+    expect(await screen.findByText('All analysis metadata was deleted.')).toBeInTheDocument();
     expect(historyStore.get()).toHaveLength(0);
-    expect(screen.getByText('All analysis metadata was deleted.')).toBeInTheDocument();
   });
 });
 

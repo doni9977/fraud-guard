@@ -65,7 +65,7 @@
       "sourcesHint": "No sources connected yet",
       "noData": "—"
     },
-    "statsNote": "Statistics are calculated from analyses stored in this browser.",
+    "statsNote": "Statistics are calculated from the latest 50 analyses of this browser.",
     "quick": {
       "eyebrow": "Quick action",
       "title": "Quick Analysis",
@@ -173,6 +173,14 @@
     "reward_or_prize": {
       "title": "Prize or reward offer",
       "description": "The message promises an unexpected reward."
+    },
+    "payment_request": {
+      "title": "Payment request",
+      "description": "The message asks to pay or transfer money."
+    },
+    "contact_number": {
+      "title": "Phone number",
+      "description": "The message contains a number to call or text."
     }
   },
   "result": {
@@ -241,7 +249,15 @@
     },
     "disclaimer": "This result is an automated assessment and should not be considered an absolute guarantee of safety.",
     "notFound": "This analysis was not found. It may have been deleted.",
-    "back": "Back to overview"
+    "back": "Back to overview",
+    "terms": {
+      "title": "Words that raised the risk",
+      "text": "These words from the message pushed the model towards fraud. A larger number means a stronger influence."
+    },
+    "unsupported": {
+      "title": "The model does not know this language yet",
+      "text": "It was trained on English messages. This result is based only on known signs of fraud found in the text, and its accuracy has not been measured."
+    }
   },
   "feedback": {
     "title": "Report an incorrect result",
@@ -278,10 +294,10 @@
     "showing": "Showing {{from}}–{{to}} of {{total}} analyses",
     "previous": "Previous",
     "next": "Next",
-    "empty": "No analyses yet. Analyzed messages appear here on this device.",
+    "empty": "No analyses yet. Messages analyzed in this browser appear here.",
     "noMatches": "No analyses match the filters.",
     "clearFilters": "Clear filters",
-    "hint": "History is stored only in this browser. Full message text is not saved."
+    "hint": "Only the result and a short preview are saved. Full message text is not saved."
   },
   "sources": {
     "title": "Connected Sources",
@@ -320,10 +336,9 @@
     "subtitle": "Integrate FraudGuard message analysis into approved services.",
     "version": "API v1",
     "previewTitle": "Developer preview",
-    "previewText": "This API is shown for diploma prototype evaluation. Authentication and production access controls are planned.",
+    "previewText": "Channel adapters use an API key. The web form and its history use a random session identifier instead of an account.",
     "endpoints": "Endpoints",
     "endpointsSubtitle": "Core operations available in API v1.",
-    "planned": "Planned",
     "headers": "Headers",
     "required": "Required",
     "optional": "Optional",
@@ -346,7 +361,7 @@
       "analyses": {
         "eyebrow": "List analyses",
         "summary": "Retrieve analysis history.",
-        "description": "Returns the latest analyses for the authenticated user. Full message text is not included."
+        "description": "Returns the latest analyses of a browser session, or of a channel adapter when X-API-Key is sent. Full message text is not included."
       },
       "feedback": {
         "eyebrow": "Report an incorrect result",
@@ -391,12 +406,13 @@
       "sourcesText": "Review and manage services permitted to submit messages.",
       "manage": "Manage sources",
       "deleteTitle": "Delete analysis metadata",
-      "deleteText": "Permanently remove all saved analysis records from this browser.",
+      "deleteText": "Permanently remove all saved analysis records of this browser from the server and from this device.",
       "delete": "Delete metadata",
       "confirmTitle": "Delete all analysis metadata?",
-      "confirmText": "History, notifications and stored previews will be removed from this browser. This cannot be undone.",
+      "confirmText": "History, reports, notifications and stored previews will be removed from the server and from this browser. This cannot be undone.",
       "confirm": "Delete",
-      "deleted": "All analysis metadata was deleted."
+      "deleted": "All analysis metadata was deleted.",
+      "deleteFailed": "The data could not be deleted because the server did not respond. Please try again."
     },
     "language": {
       "title": "Language",
