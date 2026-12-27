@@ -30,7 +30,7 @@ powershell -ExecutionPolicy Bypass -File run_training.ps1    # Windows
 The script creates `.venv`, installs the requirements, runs the tests, downloads D1–D3 with
 `scripts/download_data.py` (files that cannot be downloaded automatically are listed with the official page;
 save them into `data/raw/` and run again), then trains and evaluates. Output: `artifacts/metrics.json`
-(commit it as evidence), `artifacts/model.joblib` (not committed), `artifacts-train.log`.
+(commit it as evidence), `artifacts/model.joblib` (the current model, committed), `artifacts/history.csv` (one line per training run), `artifacts-train.log`.
 
 ## Relabelling source spam (optional, improves the fraud class)
 

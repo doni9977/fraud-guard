@@ -23,4 +23,4 @@ if (Test-Path data\raw\smishtank.xlsx) { $trainArgs += @("--d3", "data\raw\smish
 if (Test-Path data\relabels.csv)       { $trainArgs += @("--relabels", "data\relabels.csv") }
 python -m fraudguard_ml.train @trainArgs | Tee-Object -FilePath artifacts-train.log
 if ($LASTEXITCODE -ne 0) { Write-Host "Training failed, see the error above."; exit 1 }
-Write-Host "== Done: artifacts\metrics.json (commit it), artifacts\model.joblib (do not commit)"
+Write-Host "== Done: artifacts\metrics.json , artifacts\model.joblib, artifacts/history.csv (commit all three)"
