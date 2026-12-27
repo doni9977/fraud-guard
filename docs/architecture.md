@@ -47,10 +47,11 @@ The system context defines the operational perimeter of the platform, identifyin
 - **User (Browser):** End users (general internet users, corporate employees, or IT helpdesk staff) access the platform via any modern desktop or mobile browser over an encrypted HTTPS connection.
 - **Channel Adapters:** An Android SMS app (reads incoming SMS with the user's permission) and a Telegram bot adapter (receives messages the user forwards) submit messages to the ingestion API with an API key. Both are developed in this project; the web flow works without them.
 - **Frontend (React + TypeScript):** Hosted on Vercel's global Content Delivery Network (CDN), serving static assets, managing UI state, validating inputs on the client side, and issuing asynchronous REST API calls.
-- **Backend (Go API Server):** Hosted on Render, serving as the central orchestration gateway. It terminates client requests, enforces rate limits and adapter API keys, maps the fraud probability to a risk level, communicates with the internal ML service, and records data in PostgreSQL.
+- **Backend (Go API Server):** Hosted on Render, serving as the central orchestration gateway. It terminates client requests, enforces rate limits, adapter API keys and access tokens, maps the fraud probability to a risk level, communicates with the internal ML service, and records data in PostgreSQL.
 - **ML Service (Python Inference Engine):** Hosted on Render as an internal service. It receives pre-validated text payloads, executes NLP preprocessing, feeds features into a trained classification model, computes feature attributions, and returns structured predictions.
 - **Trained ML Model Artifact:** Serialized binary artifact (`.pkl` or `.onnx`) containing trained model weights and vectorizer vocabularies, loaded into memory at container boot time.
-- **Database (PostgreSQL):** Relational database storing analysis records (without raw message text), model versions with their thresholds, and adapter connections. User accounts and feedback tables are deferred (Could).
+- **Database (PostgreSQL):** Relational database storing analysis records (without raw message text), model versions with their thresholds, adapter connections, user accounts and reports of incorrect results.
+- **Mail Server (SMTP):** Delivers the link for a new password (FR-06). Without one a local backend writes the link to its log.
 
 ### Context Diagram
 
@@ -80,14 +81,15 @@ Source: [`diagrams/source/use-case.md`](../diagrams/source/use-case.md).
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **UC-01** | **Submit Message for Analysis** | End User | Network connection available; UI loaded. | User pastes raw text snippet into `MessageInput`, clicks "Analyze", and awaits verdict. | Request transmitted to backend; analysis pipeline triggered. |
 | **UC-02** | **View Result with Explanation** | End User | UC-01 completed successfully. | Interface renders classification verdict (Safe / Suspicious / Fraudulent), risk percentage, and highlighted indicator keywords. | User understands threat level and actionable reasoning behind verdict. |
-| **UC-03** | **View Analysis History** | End User, Administrator | Authenticated session or local session identifier. | User navigates to History tab; platform displays paginated list of past queries with timestamps, snippets, and verdicts. | User inspects details or deletes past records. |
-| **UC-04** | **Provide Feedback on Classification (Could)** | End User, Administrator | Existing analysis record present on screen. | User indicates agreement or disagreement (e.g., "False Positive"), optionally providing comments. | Feedback persisted in `feedback` table for offline retraining corpora curation. |
+| **UC-03** | **View Analysis History** | End User, Administrator | Signed-in account or the browser session of a guest. | User navigates to History tab; platform displays paginated list of past queries with timestamps, snippets, and verdicts. | User inspects details or deletes past records. |
+| **UC-04** | **Provide Feedback on Classification** | End User, Administrator | Existing analysis record present on screen. | User chooses the correct risk class, optionally providing a comment. | The report is stored in the `feedback` table and appears on the administrator dashboard. |
 | **UC-05** | **Access API Documentation** | Integrator | Web browser available. | User opens the API documentation page (`/api-docs` in the web app), generated from the OpenAPI specification. | Caller inspects schema definitions and tests endpoints interactively. |
 | **UC-06** | **Ingest Message from a Channel** | Telegram bot adapter, Android SMS app | Adapter has a valid API key; the user forwarded the message or allowed SMS access. | Adapter submits a normalized payload; the backend validates its source and starts the standard analysis pipeline. | The message receives a source-aware analysis record. |
 | **UC-07** | **Receive High-Risk Warning** | End User | Analysis completes with a high-risk decision. | The platform displays risk, reasons, and safety advice; an available adapter may return the warning through its channel. | User is warned before opening a link or sharing sensitive data. |
-| **UC-08** | **View Analytics Dashboard (Could)** | Administrator | Administrator is logged in. | Administrator opens the dashboard and sees the number of analyses, share of each risk class and recent trend. | Administrator sees how the platform is used and how the model behaves. |
+| **UC-08** | **View Analytics Dashboard** | Administrator | Administrator is signed in; the role was given on the server. | Administrator opens the dashboard and sees the number of analyses, share of each risk class, the trend, the model versions and the reports of users. | Administrator sees how the platform is used and how the model behaves. |
 | **UC-09** | **Monitor System Health** | Administrator | Services are deployed. | Administrator checks `/healthz` and `/readyz` of the backend and ML service and the uptime monitor. | Failures are noticed and the service is restarted if needed. |
-| **UC-10** | **Manage Connected Sources (Could)** | End User | User accounts (FR-06) are implemented. | User connects or disconnects the Telegram bot or SMS app and sees the connection status. | A record in `channel_connections` is created, updated or revoked. |
+| **UC-10** | **Manage Connected Sources** | End User | User is signed in. | User connects, renames or disconnects a source and sees its status; the API key is shown once. | A record in `channel_connections` is created, updated or revoked. |
+| **UC-11** | **Create and Manage an Account** | End User | Network connection available. | User registers or signs in with e-mail and password; the history of this browser moves to the account. The user can change the profile, recover the password and delete the account. | The history is available on every device where the user signs in. |
 
 ---
 
@@ -97,17 +99,20 @@ The system is decomposed into four discrete functional domains: the Client Prese
 
 ### 4.1 Frontend (React + TypeScript)
 - **`MessageInput` Component:** Interactive input area featuring real-time character counters, text sanitization, validation feedback, and preset demo templates for quick testing.
-- **`ResultDisplay` Component:** High-visibility threat dashboard rendering categorical outcome badges (`Safe`, `Suspicious`, `Fraudulent`), numerical confidence percentages, and token-level visual highlights representing high-risk words or phrases.
-- **`HistoryList` Component:** Chronological audit component displaying past message submissions, categorization tags, and timestamp metadata with client-side filtering and search capabilities.
-- **`APIClient` Service:** Centralized Fetch-based HTTP client configured with base URL management, timeout handling, JSON serialization, and unified HTTP error dispatching.
+- **`ResultDisplay` Component:** High-visibility threat dashboard rendering categorical outcome badges (`Safe`, `Suspicious`, `Fraudulent`), the risk of the message in percent with its position on the scale, the confidence of the verdict, and visual highlights of the suspicious phrases.
+- **`HistoryList` Component:** Chronological list of past analyses with risk class, source, date and text search. A guest filters the last 50 analyses in the browser; for an account the server filters and pages the whole history.
+- **`Account` Pages:** Registration, sign-in, password recovery, profile, connected sources and the administrator dashboard (FR-06, FR-08).
+- **`APIClient` Service:** Centralized Fetch-based HTTP client configured with base URL management, timeout handling, JSON serialization, and unified HTTP error dispatching. It keeps the access token in memory and renews it before it expires.
 
 ### 4.2 Backend API (Go)
 - **`HTTP Router (Gin)`:** High-performance HTTP multiplexer responsible for route registration, parameter binding, CORS configuration, and request logging.
 - **`Message Handler`:** Controller layer encapsulating request parsing, schema validation, coordination of calls to the ML Service, and interaction with the database repository.
-- **`API Key Check`:** Validates the API key of the Telegram bot adapter and the Android SMS app on the ingestion endpoint. Web analysis needs no account in the MVP; JWT authentication is added only together with user accounts (FR-06, Could).
+- **`API Key Check`:** Validates the API key of the Telegram bot adapter and the Android SMS app on the ingestion endpoint. Web analysis needs no account.
+- **`Accounts`:** Registration, sign-in, password recovery and profile (FR-06). Passwords are stored as Argon2id hashes. The access token is a JWT for 15 minutes, the refresh token is an `HttpOnly` cookie, and the session is a row in the database, so signing out works at once ([ADR-006](adr/ADR-006-accounts-jwt-and-server-session.md)).
+- **`Statistics`:** Totals, risk classes and daily trend for the user's own analyses and, for administrators, for the whole platform with model versions and user reports (FR-08).
 - **`ML Client`:** Dedicated internal HTTP client responsible for communicating with the Python ML microservice, featuring automated timeouts, connection pooling, and circuit breaker policies.
 - **`Database Repository`:** Data abstraction layer implementing repository patterns for PostgreSQL queries using parameterized SQL or ORM constructs to prevent SQL injection.
-- **`Rate Limiter`:** In-memory sliding-window middleware (100 requests in any minute per IP, NFR-4) preventing volumetric request abuse and denial-of-service threats.
+- **`Rate Limiter`:** In-memory sliding-window middleware (100 requests in any minute per IP, NFR-4) preventing volumetric request abuse and denial-of-service threats. Registration, sign-in, wrong passwords and recovery messages have lower limits of their own.
 - **`Message Ingestion API`:** Protected endpoint accepting normalized payloads from the Android SMS app and the Telegram bot adapter; `(source, message_id)` makes repeated deliveries idempotent.
 - **`Risk Policy`:** Maps the fraud probability to Safe / Suspicious / Fraudulent with the thresholds of the current model version and builds the warning, without deleting or blocking the original message.
 
@@ -119,11 +124,12 @@ The system is decomposed into four discrete functional domains: the Client Prese
 - **`Explainer`:** Post-hoc feature attribution engine (utilizing linear coefficient extraction or LIME-inspired token perturbation) computing token-level contribution scores to explain why a message was flagged.
 
 ### 4.4 Database (PostgreSQL)
-- **`users` Table (Could):** User credentials with hashed passwords and roles; added only with FR-06.
+- **`users` Table:** E-mail, name, password hash and role (`user` or `admin`).
+- **`user_sessions`, `refresh_tokens`, `password_resets` Tables:** One session per signed-in browser, and one-time tokens stored only as SHA-256 hashes.
 - **`model_versions` Table:** Version, algorithm, the two risk thresholds fixed on the validation split, and test metrics; every analysis references the version that produced it.
 - **`analyses` Table:** Central audit log recording source metadata, optional redacted previews or hashes, classification verdicts, confidence probabilities, response latency, and associated user IDs. Full private message bodies are not retained by default. `(channel_connection_id, external_msg_id)` is unique, so a repeated delivery from a channel does not create a second record and equal identifiers from two phones do not collide.
-- **`feedback` Table (Could):** Human-in-the-loop annotations linked to `analyses`, capturing whether the user agreed with the classification, corrected labels, and submitted commentary.
-- **`channel_connections` Table:** One record per adapter instance (the Telegram bot or an installed SMS app): channel type, name, hashed API key, status and last activity.
+- **`feedback` Table:** Human-in-the-loop annotations linked to `analyses`: the corrected class and an optional comment, one current report per analysis.
+- **`channel_connections` Table:** One record per adapter instance (the Telegram bot or an installed SMS app): owner, channel type, name, hashed API key, status and last activity.
 
 ### Component Diagram
 
@@ -150,7 +156,7 @@ The end-to-end data processing lifecycle is synchronous. The target is server-si
 9. **Data Persistence:** The Go backend's `DB Repository` executes a SQL `INSERT` into the `analyses` table in PostgreSQL, recording the message hash, verdict, risk level, indicators and metadata. The raw message text is not stored (NFR-06).
 10. **Channel Warning:** For messages from the Telegram bot or the SMS app, the adapter shows the warning as a bot reply or a phone notification.
 11. **Client Response:** The Go backend packages the analysis result into a standard HTTP 200 JSON response and delivers it to the React frontend.
-12. **Visual Result Rendering:** The React `ResultDisplay` component renders the threat badge, confidence bar, and highlighted keywords for the user.
+12. **Visual Result Rendering:** The React `ResultDisplay` component renders the threat badge, risk scale, and highlighted keywords for the user.
 
 ### Data Flow and Sequence Diagrams
 
@@ -179,6 +185,7 @@ The chosen technology stack balances performance, developer velocity, type safet
 | **Backend Language** | **Go (Golang)** | 1.21+ | High-performance compiled language with minimal memory consumption and native lightweight concurrency. |
 | **Backend Web Engine** | **Gin Web Framework** | 1.9+ | High-speed HTTP router and middleware engine featuring radix-tree routing and minimal allocations. |
 | **Database ORM / Driver**| **pgx / GORM** | Latest | Robust PostgreSQL driver and query builder supporting connection pooling and prepared statements. |
+| **Authentication** | **golang-jwt, x/crypto (Argon2id)** | v5 / Latest | Signed access tokens and password hashing; both follow published recommendations (RFC 7518, OWASP) instead of own cryptography. |
 | **ML Runtime** | **Python** | 3.10+ | Standard ecosystem for machine learning, scientific computing, and natural language processing. |
 | **ML Framework** | **FastAPI / Uvicorn** | Latest | Asynchronous, OpenAPI-compliant Python web framework providing rapid JSON serialization. |
 | **ML / NLP Libraries** | **scikit-learn, NumPy** | Latest | Optimized text vectorization (TF-IDF), classification pipelines, and statistical model evaluation. |
@@ -204,7 +211,8 @@ Source: [`diagrams/source/deployment.md`](../diagrams/source/deployment.md).
 2. **Backend Gateway (Render):** The Go API backend is packaged as a lightweight, multi-stage Docker image and deployed on Render. Render manages automated health checks, rolling zero-downtime updates, and TLS termination.
 3. **ML Inference Service (Render Private Service):** The Python ML service is packaged as a Python-slim container and deployed within Render's private service perimeter. It is accessible solely by the Go backend via private service mesh hostnames (e.g., `http://ml-service:8000`), protecting inference endpoints from public internet exposure.
 4. **Managed Database (PostgreSQL):** A managed PostgreSQL instance with encryption at rest; backup options depend on the hosting plan. All database connections from the Go backend use SSL (`sslmode=require`).
-5. **Configuration Management:** Environment-specific secrets (database connection strings, adapter API keys, the Telegram bot token) are injected at runtime via encrypted environment variables, strictly adhering to Twelve-Factor App methodology.
+5. **One Site for the Web Application and the API:** The browser sends the sign-in cookie only when both are on one site, so `*.vercel.app` together with `*.onrender.com` is not enough. Either they get two subdomains of one domain, or Vercel passes `/api/v1/*` to the backend (rewrite); all other addresses return `index.html`. The addresses of a proxy in front of the backend go into `TRUSTED_PROXIES`, otherwise all users share one request limit.
+6. **Configuration Management:** Environment-specific secrets (database connection strings, `JWT_SECRET`, the mail server password, adapter API keys, the Telegram bot token) are injected at runtime via encrypted environment variables, strictly adhering to Twelve-Factor App methodology.
 
 ---
 

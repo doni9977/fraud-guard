@@ -36,9 +36,9 @@ The functional requirements define the specific operational behaviors, automated
 | **FR-03** | Result Explanation | System provides an interpretable explanation detailing why a message was assigned a specific classification. | **Must** | 1. Lists every indicator actually detected in the message (0 to N), each with its category (link, urgency, request for money / credentials / data, impersonation, contact anomaly) and the matching text fragment.<br>2. If no indicator is detected, the result states "No suspicious indicators found" and does not invent reasons.<br>3. For Suspicious and Fraudulent results, shows the top contributing model terms (up to 5) with their direction of influence.<br>4. Every displayed indicator can be traced to the input text; verified by tests on a labelled set of example messages, including messages with no indicators. | AT-04, AT-05 |
 | **FR-04** | Analysis History | User can view their previous message analyses within the application interface. | **Should** | 1. Retains and displays the last 50 analyses for the active session or authenticated user profile.<br>2. Displays timestamp, risk classification, confidence score, and truncated snippet for each record. | AT-06 |
 | **FR-05** | REST API | Public API endpoint for programmatic message submission and automated analysis. | **Should** | 1. Standardized JSON REST endpoint (`/api/v1/analyze`) accepting payload schema.<br>2. Comprehensive OpenAPI / Swagger 3.0 specification available.<br>3. API key authentication supported with valid credential verification. | AT-07 |
-| **FR-06** | User Registration & Authentication | Users can create accounts and authenticate securely to preserve longitudinal analysis history. | **Could** | 1. Email-based registration with password hashing (bcrypt / Argon2).<br>2. JSON Web Token (JWT) based session management and authorization.<br>3. Secure password recovery and profile management workflows. | — |
-| **FR-07** | Feedback Mechanism | Users can report incorrect or contested classifications to support active learning. | **Could** | 1. Interface contains an interactive "Report Misclassification" or rating widget.<br>2. Discrepancy reports and optional corrected labels are securely recorded in the database for continuous model re-training. | — |
-| **FR-08** | Dashboard | Overview of aggregated platform analytics and fraud detection telemetry. | **Could** | 1. Administrative or analytical dashboard visualizing total analyses conducted.<br>2. Real-time metric displays: fraud detection percentage rate, average confidence scores, and historical temporal trends. | — |
+| **FR-06** | User Registration & Authentication | Users can create accounts and authenticate securely to preserve longitudinal analysis history. | **Could** | 1. Email-based registration with password hashing (bcrypt / Argon2).<br>2. JSON Web Token (JWT) based session management and authorization.<br>3. Secure password recovery and profile management workflows. | AT-19 |
+| **FR-07** | Feedback Mechanism | Users can report incorrect or contested classifications to support active learning. | **Could** | 1. Interface contains an interactive "Report Misclassification" or rating widget.<br>2. Discrepancy reports and optional corrected labels are securely recorded in the database for continuous model re-training. | AT-20 |
+| **FR-08** | Dashboard | Overview of aggregated platform analytics and fraud detection telemetry. | **Could** | 1. Administrative or analytical dashboard visualizing total analyses conducted.<br>2. Real-time metric displays: fraud detection percentage rate, average confidence scores, and historical temporal trends. | AT-21 |
 | **FR-09** | Multi-language Input | Accept and classify messages in Russian and Kazakh in addition to the English baseline. | **Could** | 1. Tokenization and feature extraction handle Russian (Cyrillic) and Kazakh (Cyrillic and Latin script variants).<br>2. Precision, recall and F1 are reported separately for each supported language. | — |
 | **FR-10** | Batch Analysis | Upload and process multiple messages simultaneously via file batching. | **Could** | 1. File uploader supports CSV and plain TXT file formats containing multiple text entries.<br>2. System executes bulk inference and provides downloadable structured reports (CSV/JSON). | — |
 | **FR-11** | External Message Ingestion | Receive normalized messages from the Android SMS app and the Telegram bot through a protected API contract. | **Should** | 1. `POST /api/v1/messages/ingest` accepts message identifier, message text, source channel, received time, and optional sender metadata.<br>2. The same ML pipeline is used for web and external-channel messages.<br>3. Repeated delivery of the same source and message identifier does not create a second analysis (idempotency). | AT-08 |
@@ -146,9 +146,9 @@ Task IDs refer to the YouTrack project [DIP](https://fg-diploma.youtrack.cloud/p
 | **FR-03** | DIP-16 | Explainability Module (top-k TF-IDF features + rule-based indicators) | Output Inspection, Indicator Tests | AT-04, AT-05 |
 | **FR-04** | DIP-18, DIP-21 | Go Backend & PostgreSQL Schema | Repository Integration Tests | AT-06 |
 | **FR-05** | DIP-19 | Go HTTP Router (Gin) & OpenAPI Spec | OpenAPI Contract Tests, Postman Collection | AT-07 |
-| **FR-06** | backlog | Go Auth Middleware & JWT Services | Security Tests, Token Expiry Unit Tests | — |
-| **FR-07** | backlog | Feedback endpoint & `feedback` table | Endpoint Integration Tests | — |
-| **FR-08** | backlog | Frontend charts & aggregation API | Aggregation Query Tests | — |
+| **FR-06** | to be created | Go Auth Middleware & JWT Services, account pages (ADR-006) | Security Tests, Token Expiry Unit Tests, Postman Collection | AT-19 |
+| **FR-07** | to be created | Feedback endpoint & `feedback` table | Endpoint Integration Tests | AT-20 |
+| **FR-08** | to be created | Frontend charts & aggregation API | Aggregation Query Tests | AT-21 |
 | **FR-09** | backlog | Multilingual tokenizer & ML pipeline | Per-language Precision/Recall | — |
 | **FR-10** | backlog | Batch upload endpoint | Format Validation Tests | — |
 | **FR-11** | DIP-22, DIP-24, SMS app task (to be created) | Go Ingestion API, Telegram bot adapter, Android SMS app | Adapter Contract and Idempotency Tests | AT-08 |
@@ -168,32 +168,35 @@ Task IDs refer to the YouTrack project [DIP](https://fg-diploma.youtrack.cloud/p
 
 ## 6. Acceptance Tests
 
-Each test has an ID (AT-xx), the requirement it verifies, a pass condition and its current status. "Automated" means the test exists in the repository and runs with `npm test` (frontend) or `pytest` (`src/ml`). The detailed procedures are in `docs/verification-plan.md`.
+Each test has an ID (AT-xx), the requirement it verifies, a pass condition and its current status. "Automated" means the test exists in the repository and runs with `npm test` (frontend), `pytest` (`src/ml`) or `go test ./...` (backend). The detailed procedures are in `docs/verification-plan.md`.
 
-| ID | Requirement | Pass condition | Implementation | Status (22 Dec 2026) |
+| ID | Requirement | Pass condition | Implementation | Status (27 Dec 2026) |
 | :--- | :--- | :--- | :--- | :--- |
-| AT-01 | FR-01 | Empty or whitespace-only input and input over 10,000 characters are rejected with a message; 1 and 10,000 characters are accepted | `validation.test.ts`; `flows.test.tsx` (Analyze message); `test_service.py::test_validation_errors` | Automated (frontend, ML service); backend after T6 |
-| AT-02 | FR-02 | Every result is exactly one of Safe / Suspicious / Fraudulent, derived from P(fraud) and the thresholds of the model version | `test_model.py::test_classify_uses_thresholds`; `test_evaluate.py::test_thresholds_are_ordered_and_respect_fpr` | Automated (PoC); backend after T6 |
-| AT-03 | FR-02, RQ1 | On the held-out test split: macro F1 ≥ 0.85, FPR ≤ 5%, and F1 better than both baselines (paired bootstrap 95% CI above 0) | `python -m fraudguard_ml.train` → `artifacts/metrics.json` (`rq1_hypothesis_met`) | Pipeline ready; waits for real data (T1–T2) |
+| AT-01 | FR-01 | Empty or whitespace-only input and input over 10,000 characters are rejected with a message; 1 and 10,000 characters are accepted | `validation.test.ts`; `flows.test.tsx` (Analyze message); `test_service.py::test_validation_errors`; `TestAnalyzeValidation` | Automated |
+| AT-02 | FR-02 | Every result is exactly one of Safe / Suspicious / Fraudulent, derived from P(fraud) and the thresholds of the model version | `test_model.py::test_classify_uses_thresholds`; `test_evaluate.py::test_thresholds_are_ordered_and_respect_fpr`; `TestThresholdsOfTheModelDecideTheClass` | Automated |
+| AT-03 | FR-02, RQ1 | On the held-out test split: macro F1 ≥ 0.85, FPR ≤ 5%, and F1 better than both baselines (paired bootstrap 95% CI above 0) | `python -m fraudguard_ml.train` → `artifacts/metrics.json` (`rq1_hypothesis_met`) | Partly met: macro F1 0.9769, FPR 0.5%, better than the keyword rules; the difference from Naive Bayes is not significant (`src/ml/README.md`) |
 | AT-04 | FR-03 | Every indicator shown is a fragment of the submitted text; a benign message shows "no indicators found" | `test_indicators.py`; `test_service.py::test_benign_message_scores_low_and_has_no_indicators`; `flows.test.tsx` (highlighted evidence) | Automated |
 | AT-05 | FR-03 | Top terms are returned for each prediction and point towards the fraud class for fraudulent examples | `test_model.py::test_top_terms_point_towards_fraud`, `::test_top_terms_work_for_calibrated_svm` | Automated |
-| AT-06 | FR-04 | History keeps at most 50 analyses, newest first, with timestamp, risk level and preview | `history.test.ts`; `flows.test.tsx` (History) | Automated (frontend); backend endpoint after T7 |
-| AT-07 | FR-05 | `POST /api/v1/analyze` responses match the OpenAPI schema for 200, 400, 429 and 503 | Contract test in the Go backend | Planned (T6) |
-| AT-08 | FR-11 | Valid API key → 200 with a result; missing or wrong key → 401; repeated (source, message_id) → stored result with `duplicate: true` | Go integration test with the test adapter | Planned (T9) |
-| AT-09 | FR-12 | A Fraudulent result shows the warning with reasons in the web UI; the Telegram bot reply contains the warning | `flows.test.tsx` (warning, notifications); bot integration test | Web automated; bot planned (T10) |
-| AT-10 | NFR-01, NFR-03 | k6 test with 100 virtual users for 5 min: p95 ≤ 2.0 s, error rate < 1% | `tests/load/analyze.js` | Planned (T14) |
-| AT-11 | NFR-06 | After analyses through web and ingestion, the database and logs contain no full message text (only hash and masked preview) | `history.test.ts` (preview only); Go persistence test | Frontend automated; backend planned (T7) |
-| AT-12 | NFR-04 | The 101st request in one minute from one IP returns 429 with `Retry-After`; the UI shows a clear message | Go middleware unit test; `flows.test.tsx` (429 handling) | Frontend automated; backend planned (T6) |
+| AT-06 | FR-04 | A guest sees the last 50 analyses of the browser, an account sees all of its analyses page by page; newest first, with timestamp, risk level and preview; nobody sees the analyses of someone else | `history.test.ts`; `flows.test.tsx` (History); `dashboard.test.tsx` (history of an account); `TestHistoryFilters`, `TestHistoryMovesToTheAccountAndIsPrivate` | Automated |
+| AT-07 | FR-05 | Every endpoint is described in the OpenAPI file and its answers match the schema | `TestOpenAPIDescribesEveryRoute`; Postman collection (`docs/postman`) | Automated; on 27 Dec 2026 the answers of the Postman run were also validated against the schema: no differences |
+| AT-08 | FR-11 | Valid API key → 200 with a result; missing or wrong key → 401; repeated (source, message_id) → stored result with `duplicate: true` | `TestIngestIsProtectedAndIdempotent`, `TestConcurrentDeliveriesCreateOneAnalysis` | Automated |
+| AT-09 | FR-12 | A Fraudulent result shows the warning with reasons in the web UI; the Telegram bot reply contains the warning | `flows.test.tsx` (warning, notifications); `dashboard.test.tsx` (message from a source); bot integration test | Web automated; bot planned (T10) |
+| AT-10 | NFR-01, NFR-03 | k6 test with 100 virtual users for 5 min: p95 ≤ 2.0 s, error rate < 1% | `tests/load/analyze.js` | Planned (T14); a preliminary run on one computer met the target (`docs/verification-plan.md` §7) |
+| AT-11 | NFR-06 | After analyses through web and ingestion, the database and logs contain no full message text (only hash and masked preview) | `history.test.ts` (preview only); `TestAnalyzeReturnsTheContractAndStoresNoRawText` | Automated |
+| AT-12 | NFR-04 | The 101st request in one minute from one IP returns 429 with `Retry-After`; the UI shows a clear message | `TestRateLimitReturns429WithRetryAfter`, `TestRateLimiterWindowSlides`; `flows.test.tsx` (429 handling) | Automated |
 | AT-13 | NFR-05 | Deployed URLs redirect HTTP → HTTPS and send HSTS; TLS ≥ 1.2 | Manual check with `curl -I` and an SSL test, recorded in `docs/evidence/` | Planned (T12) |
-| AT-14 | NFR-07, NFR-08 | No horizontal scroll at 320 px; axe-core reports no serious or critical violations; all actions reachable by keyboard | Lighthouse and axe-core run, keyboard walk-through | Planned (T8) |
-| AT-15 | NFR-09, NFR-10 | Every pull request runs lint and tests in CI; coverage ≥ 70% per service | GitHub Actions workflows; coverage reports | Frontend CI exists; ML and Go CI planned (T12) |
-| AT-16 | NFR-02 | `/healthz` returns 200 with the model version; `/readyz` fails when the model or database is unavailable | `test_service.py::test_healthz_reports_model_version`, `::test_missing_model_returns_503`; uptime monitor | Automated (ML service); monitor after T12 |
-| AT-17 | RQ2 | Recall on D3 (Smishtank) is at most 10 percentage points lower than recall on the D1/D2 test split | `artifacts/metrics.json` (`external_check`) | Pipeline ready; waits for data |
+| AT-14 | NFR-07, NFR-08 | No horizontal scroll at 320 px; axe-core reports no serious or critical violations; all actions reachable by keyboard | axe-core run, keyboard walk-through | Edge, 27 Dec 2026: axe-core reports no WCAG 2.1 A and AA violations on any page, no horizontal scroll at 320 px. Full keyboard walk-through, real phones and other browsers pending |
+| AT-15 | NFR-09, NFR-10 | Every pull request runs lint and tests in CI; coverage ≥ 70% per service | GitHub Actions workflows; coverage reports | Workflow for all three parts written, first run on GitHub pending (T12) |
+| AT-16 | NFR-02 | `/healthz` returns 200 with the model version; `/readyz` fails when the model or database is unavailable | `test_service.py::test_healthz_reports_model_version`, `::test_missing_model_returns_503`; `TestMLFailureIs503AndNothingIsStored`; uptime monitor | Automated; monitor after T12 |
+| AT-17 | RQ2 | Recall on D3 (Smishtank) is at most 10 percentage points lower than recall on the D1/D2 test split | `artifacts/metrics.json` (`rq2_external`) | Not met: 0.8588 against 0.9825, 12.4 points lower (`src/ml/README.md`) |
 | AT-18 | RQ3, FR-03 | In a usability test, at least 4 of 5 participants state the correct reason for a Fraudulent result | Usability test script and notes | Planned (T14) |
+| AT-19 | FR-06 | Registration, sign-in, recovery, profile and deletion work; passwords are stored only as Argon2id hashes; expired and forged tokens and closed sessions get 401; refresh and recovery tokens work once | `auth_test.go`; `accounts_test.go`; `account.test.tsx` | Automated |
+| AT-20 | FR-07 | The corrected class is stored, one report per analysis; only the owner of the analysis can report it | `TestHistoryFeedbackAndDeletionAreLimitedToTheOwner`, `TestFeedbackValidation`; `flows.test.tsx` (Report dialog) | Automated |
+| AT-21 | FR-08 | Totals, risk shares, averages and the daily trend match the stored analyses; the numbers of the whole platform are shown only to an administrator | `TestStatisticsAndAdministratorDashboard`, `TestTrendUsesTheTimeZoneOfTheViewer`; `dashboard.test.tsx` | Automated |
 
 ## 7. Prioritised Product Backlog
 
-Order: Must before Should, then by dependency on the critical path (`docs/project-plan.md`). Could items stay in the backlog and get a task only if the Must and Should items are finished before the reserve weeks.
+Order: Must before Should, then by dependency on the critical path (`docs/project-plan.md`). Could items stay in the backlog and get a task only if the Must and Should items are finished before the reserve weeks. Exception: FR-06, FR-07 and FR-08 were implemented in December 2026, before the channel adapters.
 
 | Rank | Backlog item | Requirements | Priority | Task | Estimate (h, PERT E) | Sprint |
 | :---: | :--- | :--- | :---: | :---: | :---: | :---: |
@@ -210,8 +213,9 @@ Order: Must before Should, then by dependency on the critical path (`docs/projec
 | 11 | Telegram bot adapter | FR-11, FR-12 | Should | T10 | 12.7 | S6 |
 | 12 | Android SMS app prototype | FR-11, FR-12 | Should | T11 | 31.7 | S7–S8 |
 | 13 | Integration, load and usability tests | NFR-01, NFR-03, RQ3 | Must | T14 | 12.3 | S8–S9 |
-| 14 | Feedback endpoint | FR-07 | Could | — | — | backlog |
-| 15 | Russian and Kazakh input | FR-09 | Could | — | — | backlog |
-| 16 | Accounts (JWT), dashboard, batch analysis | FR-06, FR-08, FR-10 | Could | — | — | backlog |
+| 14 | Feedback endpoint | FR-07 | Could | — | — | done |
+| 15 | Accounts (JWT), sources in the web application, dashboard | FR-06, FR-08 | Could | — | — | done |
+| 16 | Russian and Kazakh input | FR-09 | Could | — | — | backlog |
+| 17 | Batch analysis | FR-10 | Could | — | — | backlog |
 
 User interviews (T13) and reports (T15) run alongside the backlog; they do not deliver a requirement but feed RQ3 and the requirement review.

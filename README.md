@@ -50,6 +50,7 @@ To ensure high model precision and timely engineering execution, strict project 
 - **Explainability & Confidence Scoring**: Providing confidence percentages and indicator signals (e.g., suspicious keywords, deceptive urgency markers, link anomalies).
 - **Interactive Web Interface**: A responsive web portal for submitting content and inspecting historical submission insights.
 - **RESTful API**: Standardized backend interfaces for submitting analysis requests and fetching classifications.
+- **User Accounts**: Optional sign-in that keeps the history on every device and manages connected sources; statistics for administrators.
 - **External Channel Adapters**: A normalized ingestion API used by two adapters developed in this project: a Telegram bot and an Android SMS app (prototype, Android only).
 - **Risk Notifications**: User-facing warnings for high-risk messages; the system does not delete or block messages.
 
@@ -93,9 +94,9 @@ The system follows a modular microservice-inspired architecture, separating clie
 | Layer | Technology | Rationale & Responsibilities |
 | :--- | :--- | :--- |
 | **Frontend** | **React**, **TypeScript** | Type-safe, component-driven UI delivering responsive interaction, real-time validation, and rich visual verdict indicators. Deployed on **Vercel**. |
-| **Backend API** | **Go (Gin framework)** | High-concurrency, memory-efficient REST API: rate limiting, adapter API keys, risk policy, persistence and calls to the ML service. Deployed on **Render**. |
+| **Backend API** | **Go (Gin framework)** | High-concurrency, memory-efficient REST API: rate limiting, accounts (JWT, Argon2id), adapter API keys, risk policy, persistence and calls to the ML service. Deployed on **Render**. |
 | **Machine Learning** | **Python (scikit-learn, NLP libraries)** | Specialized service responsible for text normalisation, TF-IDF features, classification (fraud probability) and explanation indicators. Deployed on **Render** (private network). |
-| **Database** | **PostgreSQL** | Analysis records without raw message text, model versions with thresholds, and channel adapter connections. |
+| **Database** | **PostgreSQL** | Analysis records without raw message text, model versions with thresholds, user accounts, and channel adapter connections. |
 | **CI / CD** | **GitHub Actions** | Automated testing, linting, image building, and continuous deployment workflows. |
 
 ---
@@ -104,9 +105,9 @@ The system follows a modular microservice-inspired architecture, separating clie
 
 - **Completed**: Pre-defense 1 (analysis and design, tag `pre-defense-1`); PA1 of the Capstone course (tag `pa1`).
 - **Current stage**: readiness evaluation (Pre-defense 2, December–January).
-- **Done**: requirements, architecture and diagrams, dataset plan, ML model trained on public datasets, ML service, Go backend with PostgreSQL and the ingestion API, frontend connected to the backend.
+- **Done**: requirements, architecture and diagrams, dataset plan, ML model trained on public datasets, ML service, Go backend with PostgreSQL and the ingestion API, user accounts, administrator dashboard, frontend connected to the backend.
 - **In progress**: manual relabelling of source spam (`docs/dataset-plan.md`), CI workflow (written, not yet run on GitHub).
-- **Next**: Telegram bot adapter and Android SMS app, deployment.
+- **Next**: Telegram bot adapter and Android SMS app, deployment, mail server for password recovery.
 
 ---
 
@@ -119,6 +120,7 @@ The system follows a modular microservice-inspired architecture, separating clie
 │   ├── source/               # Editable Mermaid diagram sources
 │   └── exports/              # Generated diagram exports
 ├── docs/                     # Diploma documentation, requirements specs, and academic reports
+│   └── postman/              # Postman collection with all endpoints
 ├── src/
 │   ├── frontend/             # React + TypeScript SPA (Vite, Tailwind); can also run on a mock API
 │   ├── backend/              # Go REST API (Gin, PostgreSQL, embedded migrations, OpenAPI)
@@ -162,13 +164,20 @@ The script downloads the datasets, runs the tests and writes `artifacts/model.jo
 powershell -ExecutionPolicy Bypass -File scripts/dev.ps1
 ```
 
-**Docker.** `POSTGRES_PASSWORD=... docker compose up --build` starts the database, the ML service and the backend; start the frontend as shown below.
+**Docker.** `POSTGRES_PASSWORD=... JWT_SECRET=... docker compose up --build` starts the database, the ML service and the backend; start the frontend as shown below.
 
 **By hand:**
 ```bash
 cd src/ml && uvicorn fraudguard_ml.service:app --port 8000
 cd src/backend && DATABASE_URL=postgres://... go run ./cmd/api      # settings: config/.env.example
 cd src/frontend && cp .env.example .env && npm ci && npm run dev
+```
+
+**Settings** are read from `config/.env` or from environment variables; `config/.env.example` explains them. `JWT_SECRET` signs the access tokens: at least 32 random characters, created by `scripts/dev.ps1`. Password recovery needs a mail server (`SMTP_*`); without one a local backend writes the link to its log.
+
+**Administrator.** Create an account on the web page, then give it the role in `src/backend`:
+```bash
+go run ./cmd/api admin grant user@example.com        # "admin revoke" takes it back
 ```
 
 ### 3. Tests
@@ -179,7 +188,9 @@ cd src/frontend && npm test && npm run lint && npm run build
 ```
 
 ### API
-The contract is `src/backend/internal/api/openapi.yaml`, served at `/api/v1/openapi.yaml`. Channel adapters need an API key:
+The contract is `src/backend/internal/api/openapi.yaml`, served at `/api/v1/openapi.yaml`. A Postman collection with all endpoints and tests is in [`docs/postman`](./docs/postman/README.md).
+
+Channel adapters need an API key. A signed-in user creates it on the *Connected Sources* page; a key without an owner is created on the server:
 ```bash
 go run ./cmd/api apikey create telegram "My bot"      # prints the key once; only its hash is stored
 go run ./cmd/api apikey revoke <connection id>
@@ -188,12 +199,12 @@ go run ./cmd/api apikey revoke <connection id>
 ### Frontend without the backend
 `VITE_USE_MOCK=true` in `src/frontend/.env` serves demo answers in the browser. They come from a keyword heuristic, not from the model, and the interface says *Demo mode*.
 
-The frontend follows the Figma screens saved in [`docs/figma`](./docs/figma). Implemented pages: Overview, Analyze Message (with the analyzing state), Analysis Result, Analysis History (search, filters, pagination, CSV export), Connected Sources, API Documentation, and Settings & Privacy. The interface is available in English, Russian and Kazakh.
+The frontend follows the Figma screens saved in [`docs/figma`](./docs/figma). Implemented pages: Overview, Analyze Message (with the analyzing state), Analysis Result, Analysis History (search, filters, pagination, CSV export), Connected Sources, API Documentation, Settings & Privacy, sign-in, registration, password recovery, and the administrator dashboard. The interface is available in English, Russian and Kazakh.
 
 What is real and what is not yet:
-- **Works now:** analysis by the trained model with indicators and the words behind the result, history stored on the server per browser session, reports of incorrect results, deletion of all stored data, ingestion API with API keys and idempotent delivery, rate limiting, notifications for high-risk results, three interface languages.
+- **Works now:** analysis by the trained model with indicators and the words behind the result, history stored on the server for a browser or an account, registration, sign-in, password recovery and profile, connected sources with API keys, administrator dashboard, reports of incorrect results, deletion of all stored data, ingestion API with idempotent delivery, rate limiting, notifications for high-risk results, three interface languages.
 - **Limited:** the model is trained on English messages only. Messages in Russian and Kazakh are scored by the indicator rules, the interface says so, and the quality of these results has not been measured.
-- **Planned:** Telegram bot and Android SMS app (the API for them exists), user accounts, Telegram notifications. These are shown as *Planned* in the interface.
+- **Planned:** Telegram bot and Android SMS app (the API and the keys for them exist), Telegram notifications, confirmation of the e-mail address, batch upload.
 
 ---
 
@@ -210,8 +221,8 @@ The platform architecture is formally modeled across six diagrams. Editable Merm
 | # | Diagram | Description | Source and exports | Requirements |
 |---|---|---|---|---|
 | 1 | **System Context Diagram** | Platform as one system, people and external systems around it | [Source](./diagrams/source/system-context.md) · [SVG](./diagrams/exports/system-context.svg) · [PNG](./diagrams/exports/system-context.png) | FR-01, FR-05, FR-11, FR-12, NFR-05 |
-| 2 | **Use Case Diagram** | Actors and use cases UC-01–UC-10 | [Source](./diagrams/source/use-case.md) · [SVG](./diagrams/exports/use-case.svg) · [PNG](./diagrams/exports/use-case.png) | FR-01–FR-08, FR-11, FR-12 |
-| 3 | **Component Diagram** | Frontend, Go, Python, and PostgreSQL components | [Source](./diagrams/source/component-diagram.md) · [SVG](./diagrams/exports/component-diagram.svg) · [PNG](./diagrams/exports/component-diagram.png) | FR-01–FR-07, FR-11, FR-12, NFR-04 |
+| 2 | **Use Case Diagram** | Actors and use cases UC-01–UC-11 | [Source](./diagrams/source/use-case.md) · [SVG](./diagrams/exports/use-case.svg) · [PNG](./diagrams/exports/use-case.png) | FR-01–FR-08, FR-11, FR-12 |
+| 3 | **Component Diagram** | Frontend, Go, Python, and PostgreSQL components | [Source](./diagrams/source/component-diagram.md) · [SVG](./diagrams/exports/component-diagram.svg) · [PNG](./diagrams/exports/component-diagram.png) | FR-01–FR-08, FR-11, FR-12, NFR-04 |
 | 4 | **Data Flow Diagram** | Web and external channel message processing | [Source](./diagrams/source/data-flow.md) · [SVG](./diagrams/exports/data-flow.svg) · [PNG](./diagrams/exports/data-flow.png) | FR-01, FR-02, FR-03, FR-04, FR-11 |
 | 5 | **Sequence Diagram** | Request-response flow across services | [Source](./diagrams/source/sequence-diagram.md) · [SVG](./diagrams/exports/sequence-diagram.svg) · [PNG](./diagrams/exports/sequence-diagram.png) | FR-01, FR-02, FR-03, FR-04, NFR-01 |
 | 6 | **ER Diagram** | PostgreSQL entities, relationships, and privacy fields | [Source](./diagrams/source/er-diagram.md) · [SVG](./diagrams/exports/er-diagram.svg) · [PNG](./diagrams/exports/er-diagram.png) | FR-02, FR-04, FR-06, FR-07, FR-11, NFR-06 |

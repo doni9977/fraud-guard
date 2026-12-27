@@ -116,6 +116,7 @@ Load tests run against the deployed staging environment (Render free tier for ba
 | API | p95 latency ≤ 2s, ≥100 concurrent users | Preliminary, one computer, 27 Dec 2026: 100 users for 20 s, 152 requests/s, 0 errors, p95 171 ms. Staging test pending |
 | Frontend | SUS score ≥ 70, 100% task completion | Pending |
 | Integration | All E2E scenarios pass | Pending |
+| Accounts | Passwords stored only as hashes; expired, forged and closed sessions refused; nobody sees the data of someone else (AT-19) | Met in automated tests, 27 Dec 2026 |
 | Channel adapters | Telegram bot and Android SMS app each pass the ingestion test, including duplicate delivery and ML timeout; the test adapter flow passes in CI | Pending |
 | Notifications | High-risk messages produce a clear warning; original messages are never deleted or blocked | Pending |
 | Security | 0 critical/high vulnerabilities | Pending |
