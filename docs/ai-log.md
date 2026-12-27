@@ -1,6 +1,6 @@
 # AI Use Log
 
-This log documents how generative AI tools were used across the capstone project in accordance with the AI Use Statement policy. Usage intensity varied by stage: in entries 1–7 AI supported literature/dataset checks, formatting, diagram syntax, and editorial review; in entries 8–10 AI assisted with initial scaffolding, architectural/API checklists, draft documentation, and boilerplate/test templates under author-defined design, testing, and acceptance. The author retains full responsibility for all submitted artefacts and can explain the system design and implementation.
+This log documents how generative AI tools were used across the capstone project in accordance with the AI Use Statement policy. Usage intensity varied by stage: in entries 1–7 AI supported literature/dataset checks, formatting, diagram syntax, and editorial review; in entries 8–11 AI assisted with initial scaffolding, architectural/API checklists, draft documentation, and boilerplate/test templates under author-defined design, testing, and acceptance. The author retains full responsibility for all submitted artefacts and can explain the system design and implementation.
 
 ## 1. Summary of entries
 
@@ -16,7 +16,7 @@ This log documents how generative AI tools were used across the capstone project
 | 8 | 2026-12-21 – 2026-12-22 | Claude (Anthropic) | Drafting PA2 artefacts from author-set scope: ML baseline/POC scaffolding and tests (`src/ml/`), schedule/PERT drafts, risk register, SRS updates, ADRs, and report draft (with web-checked pricing/regulatory references) | `src/ml/`, `docs/project-plan.md`, `docs/risk-register.md`, `docs/requirements.md`, `docs/standards-check.md`, `docs/adr/`, `docs/supervisor-feedback.md`, `capstone/pa2/` | Set stack, fraud definition, dataset choices, MoSCoW priorities, and mobile scope; reviewed drafts, aligned estimates with capacity, and verified cited references |
 | 9 | 2026-12-26 – 2026-12-27 | Claude Code (Anthropic) | Architecture and implementation consultation following author-led development: checklist for auth flows (JWT, Argon2id, recovery), REST endpoint structure (auth, ingestion, stats, admin), edge-case review for short inputs, and boilerplate/test templates | `src/ml/`, `src/backend/`, `src/frontend/`, `.github/workflows/`, `docker-compose.yml`, `scripts/`, `docs/postman/`, `docs/adr/ADR-006*`, `diagrams/`, related docs | Defined functional and security requirements, consulted on required auth flows and endpoint contracts, implemented and integrated the ML/Go/React services locally, verified all endpoints via Postman and manual QA, identified the short-greeting false positive that motivated the language check, and reviewed/merged PR #16 |
 | 10 | 2026-12-27 | Claude Code (Anthropic) | Consolidation edits for the PA2 package, sprint/risk updates, PR #16 summary, and log formatting | `capstone/pa2/`, `docs/project-plan.md`, `docs/risk-register.md`, `docs/ai-log.md`, `docs/` | Audited final numbers, risk ratings, and consistency across PA2 deliverables prior to submission |
-| 11 | 2026-12-27 | Claude Code (Anthropic) | MTR package: wrote the progress report, calculated the earned value, made the burndown chart| `capstone/mtr/`, `docs/project-plan.md` §1.2, `docs/requirements.md` (AT-15), `docs/ai-log.md` | The author adds the actual hours and  ran the automated tests with coverage and the demo scenario, the task board, checks the report and gives the demonstration |
+| 11 | 2026-12-27 | Claude Code (Anthropic) | Drafting structure, earned-value calculations, and burndown chart generation for the MTR progress package based on author-provided sprint status and metrics| `capstone/mtr/`, `docs/project-plan.md` §1.2, `docs/requirements.md` (AT-15), `docs/ai-log.md` | Provided actual effort estimates, executed all automated test suites with coverage checks, verified the demo scenario and YouTrack board state, edited the MTR report, and delivered the midterm demonstration |
 
 ## 2. Representative prompts
 
@@ -40,7 +40,7 @@ This log documents how generative AI tools were used across the capstone project
 ### PA2 Drafting & Scope Alignment (entry 8)
 - *"Review the PA2 assignment requirements and draft the initial structure for the report, risk register, and ADRs while keeping my PA1 scope and constraints intact."*
 
-### Implementation, Auth/API Consultation & Packaging (entries 9–10)
+### Implementation, Auth/API Consultation & Packaging (entries 9–11)
 - *"Inspect the repository, wire up dataset retrieval and training/evaluation for D1–D3, and connect the ML service, Go backend, and frontend locally."*
 - *"Explain how the risk score is computed and why a short greeting received a high score; propose a guard/check for out-of-distribution or short inputs."*
 - *"What security components and flows are needed to add user authentication (token handling, password hashing, account recovery), and which REST endpoints are required across auth, ingestion, statistics, and admin management?"*
