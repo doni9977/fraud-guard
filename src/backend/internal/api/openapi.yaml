@@ -1,34 +1,250 @@
 openapi: 3.0.3
 info:
   title: FraudGuard API
-  version: 1.0.0
+  version: 1.1.0
   description: |
     Analysis of text messages for signs of fraud. The raw message text is never stored: only a hash, a short
     masked preview, the result and its explanation. At most 100 requests per minute from one IP address.
+
+    There are three ways to say whose analyses are used:
+    - `Authorization: Bearer <access token>`: an account. The token is a JWT and is valid for 15 minutes; a new one
+      is issued for the refresh cookie `fg_refresh`, which works once and is replaced each time.
+    - `X-API-Key`: a Telegram bot or an SMS app.
+    - `X-Session-ID`: a random UUID of a browser that is not signed in.
 servers:
   - url: http://localhost:8080
+tags:
+  - { name: Service }
+  - { name: Accounts, description: "Registration, sign-in, password recovery and profile" }
+  - { name: Analyses }
+  - { name: Sources, description: "Telegram bots and SMS apps of an account" }
+  - { name: Statistics }
 paths:
   /healthz:
     get:
+      tags: [Service]
       summary: The process is running
+      security: []
       responses:
         "200": { description: OK }
   /readyz:
     get:
+      tags: [Service]
       summary: The database and the ML service are available
+      security: []
       responses:
         "200": { description: Ready }
         "503": { description: At least one dependency is unavailable }
   /api/v1/openapi.yaml:
     get:
+      tags: [Service]
       summary: This specification
+      security: []
       responses:
         "200": { description: OpenAPI document }
+
+  /api/v1/auth/register:
+    post:
+      tags: [Accounts]
+      summary: Create an account and sign in
+      security: []
+      description: >
+        The password is stored only as an Argon2id hash. With X-Session-ID the analyses of that browser session move
+        to the account. At most 20 registrations per hour from one IP address.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                password: { $ref: "#/components/schemas/Password" }
+                name: { type: string, maxLength: 80 }
+      responses:
+        "201": { $ref: "#/components/responses/SignedIn" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/v1/auth/login:
+    post:
+      tags: [Accounts]
+      summary: Sign in
+      security: []
+      description: >
+        An unknown e-mail and a wrong password give the same answer. After 10 wrong passwords for one e-mail from one
+        IP address the answer is 429 for up to 15 minutes. With X-Session-ID the analyses of that browser session move
+        to the account.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, format: password }
+      responses:
+        "200": { $ref: "#/components/responses/SignedIn" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/v1/auth/refresh:
+    post:
+      tags: [Accounts]
+      summary: Exchange the refresh cookie for a new access token
+      description: >
+        The cookie is replaced. Using an old one again after 30 seconds means that it was stolen and ends the session.
+      security: [{ refresh: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/SignedIn" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/v1/auth/logout:
+    post:
+      tags: [Accounts]
+      summary: Sign out of this browser
+      description: >
+        The access token stops working at once. The session is found by the access token or by the cookie; the answer is
+        the same when there is none.
+      security: [{ refresh: [] }, { bearer: [] }, {}]
+      responses:
+        "200": { $ref: "#/components/responses/Status" }
+        "403": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/v1/auth/password/forgot:
+    post:
+      tags: [Accounts]
+      summary: Send a link for a new password
+      security: []
+      description: >
+        The answer is the same whether or not the account exists. Without a mail server a local backend writes the link
+        to its log. At most 5 requests per hour for one e-mail.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+                language: { type: string, enum: [en, ru, kk], default: en, description: Language of the message }
+      responses:
+        "202": { $ref: "#/components/responses/Status" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/v1/auth/password/reset:
+    post:
+      tags: [Accounts]
+      summary: Set a new password with the token from the link
+      security: []
+      description: The token works once within 30 minutes. All browsers are signed out.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, password]
+              properties:
+                token: { type: string }
+                password: { $ref: "#/components/schemas/Password" }
+      responses:
+        "200": { $ref: "#/components/responses/Status" }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /api/v1/users/me:
+    get:
+      tags: [Accounts]
+      summary: The signed-in account
+      security: [{ bearer: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/User" }
+        "401": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+    patch:
+      tags: [Accounts]
+      summary: Change the name or the e-mail
+      description: Fields that are not sent stay as they are. A new e-mail needs the current password.
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, maxLength: 80 }
+                email: { type: string, format: email, maxLength: 254 }
+                current_password: { type: string, format: password }
+      responses:
+        "200": { $ref: "#/components/responses/User" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/v1/users/me/password:
+    post:
+      tags: [Accounts]
+      summary: Change the password
+      description: All other browsers are signed out.
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password, new_password]
+              properties:
+                current_password: { type: string, format: password }
+                new_password: { $ref: "#/components/schemas/Password" }
+      responses:
+        "200": { $ref: "#/components/responses/Status" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/v1/users/me/delete:
+    post:
+      tags: [Accounts]
+      summary: Delete the account with its analyses, reports and sources
+      description: >
+        A POST request with the password in the body, because it must not be in the address and OpenAPI 3.0 does not
+        allow a body in DELETE.
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password]
+              properties:
+                current_password: { type: string, format: password }
+      responses:
+        "200": { $ref: "#/components/responses/Status" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
   /api/v1/analyze:
     post:
+      tags: [Analyses]
       summary: Analyze a manually submitted message
-      description: No account is needed. With X-Session-ID the result is added to the history of that session.
-      security: [{}, { session: [] }]
+      description: No account is needed. With Authorization or X-Session-ID the result is added to that history.
+      security: [{}, { bearer: [] }, { session: [] }]
       requestBody:
         required: true
         content:
@@ -43,14 +259,17 @@ paths:
       responses:
         "200": { $ref: "#/components/responses/Analysis" }
         "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
         "413": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/RateLimited" }
         "503": { $ref: "#/components/responses/Error" }
   /api/v1/messages/ingest:
     post:
+      tags: [Analyses]
       summary: Receive a normalized message from the Telegram bot or the SMS app
       description: >
-        Sending the same message_id again with the same API key returns the stored analysis with duplicate = true.
+        Sending the same message_id again with the same API key returns the stored analysis with duplicate = true. The
+        result is added to the history of the account that created the key.
       security: [{ apiKey: [] }]
       requestBody:
         required: true
@@ -76,11 +295,17 @@ paths:
         "503": { $ref: "#/components/responses/Error" }
   /api/v1/analyses:
     get:
-      summary: History of a browser session or of a channel adapter, newest first
-      security: [{ session: [] }, { apiKey: [] }]
+      tags: [Analyses]
+      summary: History of an account, a browser session or a channel adapter, newest first
+      security: [{ bearer: [] }, { session: [] }, { apiKey: [] }]
       parameters:
-        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
-        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Offset" }
+        - { name: classification, in: query, schema: { $ref: "#/components/schemas/Classification" } }
+        - { name: source, in: query, schema: { type: string, enum: [web, telegram, sms] } }
+        - { name: q, in: query, description: "Part of the masked preview, in upper or lower case", schema: { type: string, maxLength: 100 } }
+        - { name: from, in: query, description: Analysed at this moment or later, schema: { type: string, format: date-time } }
+        - { name: to, in: query, description: Analysed before this moment, schema: { type: string, format: date-time } }
       responses:
         "200":
           description: Stored analyses with masked indicator evidence
@@ -91,26 +316,45 @@ paths:
                 required: [items, total]
                 properties:
                   items: { type: array, items: { $ref: "#/components/schemas/Analysis" } }
-                  total: { type: integer }
+                  total: { type: integer, description: "All analyses that match, not only this page" }
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/RateLimited" }
     delete:
-      summary: Delete all analyses and reports of the session or adapter
-      security: [{ session: [] }, { apiKey: [] }]
+      tags: [Analyses]
+      summary: Delete the whole history with its reports
+      security: [{ bearer: [] }, { session: [] }, { apiKey: [] }]
       responses:
-        "200":
-          description: Number of deleted analyses
-          content:
-            application/json:
-              schema: { type: object, properties: { deleted: { type: integer } } }
+        "200": { $ref: "#/components/responses/Deleted" }
         "401": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/v1/analyses/{id}:
+    parameters:
+      - { $ref: "#/components/parameters/ID" }
+    get:
+      tags: [Analyses]
+      summary: One analysis from the history
+      security: [{ bearer: [] }, { session: [] }, { apiKey: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Analysis" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+    delete:
+      tags: [Analyses]
+      summary: Delete one analysis with its report
+      security: [{ bearer: [] }, { session: [] }, { apiKey: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Deleted" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/RateLimited" }
   /api/v1/feedback:
     post:
+      tags: [Analyses]
       summary: Report an incorrect result
-      description: The analysis must belong to the session or adapter. A new report replaces the previous one.
-      security: [{ session: [] }, { apiKey: [] }]
+      description: The analysis must belong to the caller. A new report replaces the previous one.
+      security: [{ bearer: [] }, { session: [] }, { apiKey: [] }]
       requestBody:
         required: true
         content:
@@ -123,20 +367,257 @@ paths:
                 correct_label: { $ref: "#/components/schemas/Classification" }
                 comment: { type: string, maxLength: 500 }
       responses:
-        "200":
-          description: Recorded
-          content:
-            application/json:
-              schema: { type: object, properties: { status: { type: string, enum: [recorded] } } }
+        "200": { $ref: "#/components/responses/Status" }
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/RateLimited" }
+
+  /api/v1/connections:
+    get:
+      tags: [Sources]
+      summary: Sources of the account, active ones first
+      security: [{ bearer: [] }]
+      responses:
+        "200":
+          description: Sources without their API keys
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Connection" } }
+        "401": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+    post:
+      tags: [Sources]
+      summary: Connect a Telegram bot or an SMS app
+      description: The API key is returned only here, the database keeps its hash. At most 10 active sources.
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [channel_type, name]
+              properties:
+                channel_type: { type: string, enum: [telegram, sms] }
+                name: { type: string, minLength: 1, maxLength: 100, example: My phone }
+      responses:
+        "201":
+          description: Connected
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [connection, api_key]
+                properties:
+                  connection: { $ref: "#/components/schemas/Connection" }
+                  api_key: { type: string, description: "Value for X-API-Key, shown only once" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/v1/connections/{id}:
+    parameters:
+      - { $ref: "#/components/parameters/ID" }
+    patch:
+      tags: [Sources]
+      summary: Rename a source
+      security: [{ bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 100 }
+      responses:
+        "200": { $ref: "#/components/responses/Connection" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+    delete:
+      tags: [Sources]
+      summary: Disconnect a source
+      description: Its API key stops working at once. The analyses stay in the history.
+      security: [{ bearer: [] }]
+      responses:
+        "200": { $ref: "#/components/responses/Connection" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /api/v1/stats:
+    get:
+      tags: [Statistics]
+      summary: Statistics of the caller's own analyses
+      security: [{ bearer: [] }, { session: [] }, { apiKey: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/Days" }
+        - { $ref: "#/components/parameters/TimeZone" }
+      responses:
+        "200":
+          description: Totals for all time and the trend by day
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Stats" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/v1/admin/stats:
+    get:
+      tags: [Statistics]
+      summary: Statistics of the whole service (administrator)
+      security: [{ bearer: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/Days" }
+        - { $ref: "#/components/parameters/TimeZone" }
+      responses:
+        "200":
+          description: Statistics of all users, reports and model versions
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: "#/components/schemas/Stats" }
+                  - type: object
+                    required: [users, active_connections, feedback, models]
+                    properties:
+                      users: { type: integer }
+                      active_connections: { type: integer }
+                      feedback: { $ref: "#/components/schemas/FeedbackStats" }
+                      models:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            version: { type: string }
+                            algorithm: { type: string }
+                            thresholds:
+                              type: object
+                              properties:
+                                suspicious: { type: number }
+                                fraudulent: { type: number }
+                            test_metrics:
+                              type: object
+                              nullable: true
+                              description: Measured on the test split when the model was trained
+                            registered_at: { type: string, format: date-time }
+                            analyses: { type: integer }
+                            feedback: { $ref: "#/components/schemas/FeedbackStats" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+  /api/v1/admin/feedback:
+    get:
+      tags: [Statistics]
+      summary: Reports about incorrect results from all users, newest first (administrator)
+      description: The answer contains masked previews and does not say who sent a report.
+      security: [{ bearer: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Offset" }
+      responses:
+        "200":
+          description: Reports
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total]
+                properties:
+                  total: { type: integer }
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string, format: uuid }
+                        correct_label: { $ref: "#/components/schemas/Classification" }
+                        comment: { type: string, nullable: true }
+                        created_at: { type: string, format: date-time }
+                        analysis:
+                          type: object
+                          properties:
+                            id: { type: string, format: uuid }
+                            classification: { $ref: "#/components/schemas/Classification" }
+                            confidence: { type: number }
+                            source: { type: string, enum: [web, telegram, sms] }
+                            language: { type: string, enum: [en, ru, kk] }
+                            language_supported: { type: boolean }
+                            model_version: { type: string }
+                            preview: { type: string }
+                            created_at: { type: string, format: date-time }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/RateLimited" }
 components:
   securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+    refresh: { type: apiKey, in: cookie, name: fg_refresh, description: "HttpOnly, SameSite=Strict, valid for 30 days" }
     apiKey: { type: apiKey, in: header, name: X-API-Key }
     session: { type: apiKey, in: header, name: X-Session-ID, description: Random UUID created by the web app }
+  parameters:
+    ID: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+    Offset: { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+    Days:
+      name: days
+      in: query
+      description: Length of the trend; the last day is today
+      schema: { type: integer, minimum: 1, maximum: 90, default: 30 }
+    TimeZone:
+      name: tz_offset
+      in: query
+      description: Time zone of the viewer in minutes east of UTC, for example 300 for Almaty
+      schema: { type: integer, minimum: -840, maximum: 840, default: 0 }
   responses:
+    SignedIn:
+      description: Signed in; the refresh cookie is set
+      headers:
+        Set-Cookie: { schema: { type: string }, description: "fg_refresh=...; Path=/api/v1/auth; HttpOnly; SameSite=Strict" }
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [access_token, token_type, expires_in, user]
+            properties:
+              access_token: { type: string, description: "JWT with the claims sub (account), sid (session), iat and exp" }
+              token_type: { type: string, enum: [Bearer] }
+              expires_in: { type: integer, example: 900, description: Seconds }
+              user: { $ref: "#/components/schemas/User" }
+    User:
+      description: Account
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/User" }
+    Status:
+      description: Done
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [status]
+            properties:
+              status: { type: string, enum: [recorded, accepted, signed_out, password_changed, deleted] }
+    Deleted:
+      description: Number of deleted analyses
+      content:
+        application/json:
+          schema: { type: object, required: [deleted], properties: { deleted: { type: integer } } }
+    Connection:
+      description: Source after the change
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Connection" }
     Analysis:
       description: Result of the analysis
       content:
@@ -156,12 +637,78 @@ components:
           schema: { $ref: "#/components/schemas/Error" }
   schemas:
     Classification: { type: string, enum: [safe, suspicious, fraudulent] }
+    Password:
+      type: string
+      format: password
+      minLength: 8
+      maxLength: 128
+      description: Common passwords such as 12345678 are refused
     Error:
       type: object
       required: [error, message]
       properties:
         error: { type: string, example: empty_message }
         message: { type: string }
+    User:
+      type: object
+      required: [id, email, name, role, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        name: { type: string }
+        role: { type: string, enum: [user, admin] }
+        created_at: { type: string, format: date-time }
+    Connection:
+      type: object
+      required: [id, channel_type, name, status, created_at, last_seen_at, messages]
+      properties:
+        id: { type: string, format: uuid }
+        channel_type: { type: string, enum: [telegram, sms] }
+        name: { type: string }
+        status: { type: string, enum: [active, revoked] }
+        created_at: { type: string, format: date-time }
+        last_seen_at: { type: string, format: date-time, nullable: true }
+        messages: { type: integer, description: Analyses received from this source }
+    Stats:
+      type: object
+      required: [total, by_class, by_source, fraud_rate, average_confidence, average_risk, trend]
+      properties:
+        total: { type: integer }
+        by_class:
+          type: object
+          properties:
+            safe: { type: integer }
+            suspicious: { type: integer }
+            fraudulent: { type: integer }
+        by_source:
+          type: object
+          properties:
+            web: { type: integer }
+            telegram: { type: integer }
+            sms: { type: integer }
+        fraud_rate: { type: number, nullable: true, description: Share of fraudulent results; null without analyses }
+        average_confidence: { type: number, nullable: true }
+        average_risk: { type: number, nullable: true, description: "Average risk from 0 to 1. The risk of one analysis is its confidence, or 1 − confidence for a safe message" }
+        trend:
+          type: array
+          description: One element for every day of the period, also for days without analyses
+          items:
+            type: object
+            required: [date, safe, suspicious, fraudulent]
+            properties:
+              date: { type: string, format: date }
+              safe: { type: integer }
+              suspicious: { type: integer }
+              fraudulent: { type: integer }
+    FeedbackStats:
+      type: object
+      required: [total, confirmed, false_positives, false_negatives, wrong_level]
+      properties:
+        total: { type: integer }
+        confirmed: { type: integer, description: The user agreed with the result }
+        false_positives: { type: integer, description: A safe message was marked as risky }
+        false_negatives: { type: integer, description: A risky message was marked as safe }
+        wrong_level: { type: integer, description: Suspicious instead of fraudulent or the other way round }
     Analysis:
       type: object
       required: [id, classification, confidence, risk_level, indicators, top_terms, warning, source,

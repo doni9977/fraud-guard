@@ -34,8 +34,9 @@ func cors(origins []string) gin.HandlerFunc {
 		c.Header("Vary", "Origin")
 		if origin := c.GetHeader("Origin"); origin != "" && slices.Contains(origins, origin) {
 			c.Header("Access-Control-Allow-Origin", origin)
-			c.Header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
-			c.Header("Access-Control-Allow-Headers", "Accept, Content-Type, X-API-Key, X-Session-ID")
+			c.Header("Access-Control-Allow-Credentials", "true") // the refresh cookie
+			c.Header("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS")
+			c.Header("Access-Control-Allow-Headers", "Accept, Authorization, Content-Type, X-API-Key, X-Session-ID")
 			c.Header("Access-Control-Expose-Headers", "Retry-After")
 			c.Header("Access-Control-Max-Age", "600")
 		}
@@ -44,6 +45,16 @@ func cors(origins []string) gin.HandlerFunc {
 			return
 		}
 		c.Next()
+	}
+}
+
+// knownOrigin protects the endpoints that use the cookie from other websites, in addition to SameSite=Strict.
+// Programs such as Postman do not send Origin.
+func knownOrigin(origins []string) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if origin := c.GetHeader("Origin"); origin != "" && !slices.Contains(origins, origin) {
+			fail(c, http.StatusForbidden, "unknown_origin", "This website may not use the sign-in endpoints.")
+		}
 	}
 }
 
@@ -86,11 +97,25 @@ func (l *rateLimiter) allow(key string) (bool, time.Duration) {
 	return true, 0
 }
 
-func (l *rateLimiter) middleware(c *gin.Context) {
-	if ok, wait := l.allow(c.ClientIP()); !ok {
+// forget gives the client its full quota again.
+func (l *rateLimiter) forget(key string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	delete(l.clients, key)
+}
+
+// limited counts the request and answers 429 when the client has used up its quota.
+func limited(c *gin.Context, l *rateLimiter, key string) bool {
+	ok, wait := l.allow(key)
+	if !ok {
 		c.Header("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
 		fail(c, http.StatusTooManyRequests, "rate_limited", "Too many requests, try again later.")
-		return
 	}
-	c.Next()
+	return !ok
+}
+
+func (l *rateLimiter) middleware(c *gin.Context) {
+	if !limited(c, l, c.ClientIP()) {
+		c.Next()
+	}
 }

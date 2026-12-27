@@ -10,6 +10,7 @@ import (
 	"math"
 	"net/http"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -18,6 +19,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/doni9977/fraud-guard/src/backend/internal/auth"
 	"github.com/doni9977/fraud-guard/src/backend/internal/mlclient"
 	"github.com/doni9977/fraud-guard/src/backend/internal/policy"
 	"github.com/doni9977/fraud-guard/src/backend/internal/redact"
@@ -29,8 +31,9 @@ const (
 	maxComment   = 500
 	maxMessageID = 128
 	maxBody      = 256 << 10 // 10,000 characters may take 12 bytes each when escaped as \uXXXX pairs
-	maxPage      = 50        // FR-4
-	rateLimit    = 100       // NFR-4, requests per minute and IP address
+	maxPage      = 100
+	maxSearch    = 100 // characters, as long as a stored preview
+	rateLimit    = 100 // NFR-4, requests per minute and IP address
 )
 
 //go:embed openapi.yaml
@@ -43,10 +46,39 @@ type Store interface {
 	SaveModel(ctx context.Context, m mlclient.Model) (policy.Thresholds, error)
 	SaveAnalysis(ctx context.Context, a store.Analysis) (store.Analysis, bool, error)
 	FindDelivery(ctx context.Context, connectionID, externalID string) (store.Analysis, error)
-	ListAnalyses(ctx context.Context, o store.Owner, limit, offset int) ([]store.Analysis, int, error)
+	ListAnalyses(ctx context.Context, o store.Owner, f store.Filter, limit, offset int) ([]store.Analysis, int, error)
+	GetAnalysis(ctx context.Context, o store.Owner, id string) (store.Analysis, error)
+	DeleteAnalysis(ctx context.Context, o store.Owner, id string) error
 	DeleteAnalyses(ctx context.Context, o store.Owner) (int64, error)
 	SaveFeedback(ctx context.Context, o store.Owner, analysisID, label string, comment *string) error
 	Authenticate(ctx context.Context, key string) (store.Connection, error)
+	Accounts
+}
+
+// Accounts is the part of the store used by accounts.go, connections.go and stats.go.
+type Accounts interface {
+	CreateUser(ctx context.Context, email, name, passwordHash string) (store.User, error)
+	UserByEmail(ctx context.Context, email string) (store.User, error)
+	UpdateUser(ctx context.Context, userID, email, name string) (store.User, error)
+	DeleteUser(ctx context.Context, userID string) error
+	StartSession(ctx context.Context, userID, tokenHash string, ttl time.Duration) (string, error)
+	RotateToken(ctx context.Context, oldHash, newHash string, ttl, grace time.Duration) (store.User, string, error)
+	SessionUser(ctx context.Context, session, userID string) (store.User, error)
+	EndSession(ctx context.Context, session, tokenHash string) error
+	AttachSession(ctx context.Context, userID, browserSession string) error
+	SetPassword(ctx context.Context, userID, passwordHash, keepSession string) error
+	CreateReset(ctx context.Context, email, tokenHash string, ttl time.Duration) error
+	ResetPassword(ctx context.Context, tokenHash, passwordHash string) error
+
+	CreateConnection(ctx context.Context, userID *string, channelType, name string) (store.Connection, string, error)
+	ListConnections(ctx context.Context, userID string) ([]store.Connection, error)
+	RenameConnection(ctx context.Context, userID, id, name string) (store.Connection, error)
+	RevokeOwnConnection(ctx context.Context, userID, id string) (store.Connection, error)
+
+	GroupAnalyses(ctx context.Context, o store.Owner, all bool) ([]store.Group, error)
+	CountDays(ctx context.Context, o store.Owner, all bool, since time.Time, offset int) ([]store.DayCount, error)
+	ServiceOverview(ctx context.Context) (store.Service, error)
+	ListReports(ctx context.Context, limit, offset int) ([]store.Report, int, error)
 }
 
 type ML interface {
@@ -54,16 +86,36 @@ type ML interface {
 	Models(ctx context.Context) ([]mlclient.Model, error)
 }
 
+type Mailer interface {
+	Send(ctx context.Context, to, subject, body string) error
+}
+
 type Server struct {
 	store      Store
 	ml         ML
 	log        *slog.Logger
+	tokens     *auth.Tokens
+	mail       Mailer       // nil: no mail server
+	webURL     string       // of the web application, for links in messages; https makes the cookie Secure
+	background func(func()) // runs work that the client does not wait for
+
+	registrations *rateLimiter // by IP address
+	logins        *rateLimiter // by IP address
+	passwords     *rateLimiter // wrong passwords by IP address and e-mail, or by account
+	resets        *rateLimiter // by e-mail
+
 	mu         sync.RWMutex
 	thresholds map[string]policy.Thresholds
 }
 
-func NewServer(s Store, ml ML, log *slog.Logger) *Server {
-	return &Server{store: s, ml: ml, log: log, thresholds: map[string]policy.Thresholds{}}
+func NewServer(s Store, ml ML, log *slog.Logger, tokens *auth.Tokens, mail Mailer, webURL string) *Server {
+	return &Server{store: s, ml: ml, log: log, tokens: tokens, mail: mail, webURL: webURL,
+		background:    func(f func()) { go f() },
+		registrations: newRateLimiter(20, time.Hour),
+		logins:        newRateLimiter(100, 15*time.Minute),
+		passwords:     newRateLimiter(10, 15*time.Minute),
+		resets:        newRateLimiter(5, time.Hour),
+		thresholds:    map[string]policy.Thresholds{}}
 }
 
 func (s *Server) Router(corsOrigins, trustedProxies []string) (*gin.Engine, error) {
@@ -83,7 +135,34 @@ func (s *Server) Router(corsOrigins, trustedProxies []string) (*gin.Engine, erro
 	v1.POST("/messages/ingest", s.ingest)
 	v1.GET("/analyses", s.list)
 	v1.DELETE("/analyses", s.deleteAll)
+	v1.GET("/analyses/:id", s.show)
+	v1.DELETE("/analyses/:id", s.deleteOne)
 	v1.POST("/feedback", s.feedback)
+	v1.GET("/stats", s.stats)
+
+	account := v1.Group("/auth", knownOrigin(corsOrigins))
+	account.POST("/register", s.register)
+	account.POST("/login", s.login)
+	account.POST("/refresh", s.refresh)
+	account.POST("/logout", s.logout)
+	account.POST("/password/forgot", s.forgot)
+	account.POST("/password/reset", s.resetPassword)
+
+	me := v1.Group("/users/me", s.requireUser)
+	me.GET("", s.profile)
+	me.PATCH("", s.updateProfile)
+	me.POST("/password", s.changePassword)
+	me.POST("/delete", s.deleteAccount)
+
+	sources := v1.Group("/connections", s.requireUser)
+	sources.GET("", s.connections)
+	sources.POST("", s.connect)
+	sources.PATCH("/:id", s.renameConnection)
+	sources.DELETE("/:id", s.disconnect)
+
+	admin := v1.Group("/admin", s.requireUser, requireAdmin)
+	admin.GET("/stats", s.adminStats)
+	admin.GET("/feedback", s.reports)
 	return r, nil
 }
 
@@ -238,7 +317,13 @@ func (s *Server) analyze(c *gin.Context) {
 		return
 	}
 	a := store.Analysis{Source: "web", Language: language}
-	if id := c.GetHeader("X-Session-ID"); id != "" {
+	if c.GetHeader("Authorization") != "" {
+		user, _, ok := s.user(c)
+		if !ok {
+			return
+		}
+		a.UserID = &user.ID
+	} else if id := c.GetHeader("X-Session-ID"); id != "" {
 		if !uuidRE.MatchString(id) {
 			fail(c, http.StatusBadRequest, "invalid_session", "X-Session-ID must be a UUID.")
 			return
@@ -282,7 +367,7 @@ func (s *Server) ingest(c *gin.Context) {
 		return
 	}
 	s.run(c, req.Message, store.Analysis{Source: conn.ChannelType, Language: language, ConnectionID: &conn.ID,
-		ExternalID: &req.MessageID, ReceivedAt: &received})
+		UserID: conn.UserID, ExternalID: &req.MessageID, ReceivedAt: &received})
 }
 
 // run is the common pipeline of the web form and the channels: predict, apply the risk policy, store, answer.
@@ -331,13 +416,15 @@ func (s *Server) list(c *gin.Context) {
 	if !ok {
 		return
 	}
-	limit, err1 := strconv.Atoi(c.DefaultQuery("limit", "20"))
-	offset, err2 := strconv.Atoi(c.DefaultQuery("offset", "0"))
-	if err1 != nil || err2 != nil || limit < 1 || limit > maxPage || offset < 0 {
-		fail(c, http.StatusBadRequest, "invalid_page", "limit must be 1 to 50 and offset must not be negative.")
+	limit, offset, ok := readPage(c)
+	if !ok {
 		return
 	}
-	items, total, err := s.store.ListAnalyses(c.Request.Context(), owner, limit, offset)
+	filter, ok := readFilter(c)
+	if !ok {
+		return
+	}
+	items, total, err := s.store.ListAnalyses(c.Request.Context(), owner, filter, limit, offset)
 	if err != nil {
 		s.internal(c, err)
 		return
@@ -347,6 +434,82 @@ func (s *Server) list(c *gin.Context) {
 		out[i] = toJSON(a)
 	}
 	c.JSON(http.StatusOK, gin.H{"items": out, "total": total})
+}
+
+func readPage(c *gin.Context) (limit, offset int, ok bool) {
+	limit, err1 := strconv.Atoi(c.DefaultQuery("limit", "20"))
+	offset, err2 := strconv.Atoi(c.DefaultQuery("offset", "0"))
+	if err1 != nil || err2 != nil || limit < 1 || limit > maxPage || offset < 0 {
+		fail(c, http.StatusBadRequest, "invalid_page", "limit must be 1 to 100 and offset must not be negative.")
+		return 0, 0, false
+	}
+	return limit, offset, true
+}
+
+// readFilter reads the conditions of the history. An unknown value is an error: an empty list would look as if
+// there were no such messages.
+func readFilter(c *gin.Context) (store.Filter, bool) {
+	f := store.Filter{Classification: c.Query("classification"), Source: c.Query("source"), Text: strings.TrimSpace(c.Query("q"))}
+	ok := (f.Classification == "" || policy.ValidLabel(f.Classification)) &&
+		slices.Contains([]string{"", "web", "telegram", "sms"}, f.Source) &&
+		utf8.ValidString(f.Text) && !strings.Contains(f.Text, "\x00") && utf8.RuneCountInString(f.Text) <= maxSearch
+	moment := func(name string) *time.Time {
+		value := c.Query(name)
+		if value == "" {
+			return nil
+		}
+		// In a query string an unescaped plus, as in +05:00, arrives as a space.
+		t, err := time.Parse(time.RFC3339, strings.ReplaceAll(value, " ", "+"))
+		ok = ok && err == nil
+		return &t
+	}
+	f.From, f.To = moment("from"), moment("to")
+	if !ok {
+		fail(c, http.StatusBadRequest, "invalid_filter", "classification must be safe, suspicious or fraudulent; source web, "+
+			"telegram or sms; q at most 100 characters; from and to RFC 3339 times.")
+	}
+	return f, ok
+}
+
+func (s *Server) show(c *gin.Context) {
+	owner, ok := s.owner(c)
+	if !ok {
+		return
+	}
+	a, err := store.Analysis{}, store.ErrNotFound
+	if id := c.Param("id"); uuidRE.MatchString(id) {
+		a, err = s.store.GetAnalysis(c.Request.Context(), owner, id)
+	}
+	if err != nil {
+		s.analysisError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, toJSON(a))
+}
+
+func (s *Server) deleteOne(c *gin.Context) {
+	owner, ok := s.owner(c)
+	if !ok {
+		return
+	}
+	err := store.ErrNotFound
+	if id := c.Param("id"); uuidRE.MatchString(id) {
+		err = s.store.DeleteAnalysis(c.Request.Context(), owner, id)
+	}
+	if err != nil {
+		s.analysisError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"deleted": 1})
+}
+
+// analysisError gives the same answer for a missing analysis and for one that belongs to someone else.
+func (s *Server) analysisError(c *gin.Context, err error) {
+	if errors.Is(err, store.ErrNotFound) {
+		fail(c, http.StatusNotFound, "analysis_not_found", "The analysis was not found.")
+		return
+	}
+	s.internal(c, err)
 }
 
 func (s *Server) deleteAll(c *gin.Context) {
@@ -389,26 +552,27 @@ func (s *Server) feedback(c *gin.Context) {
 		}
 		err = s.store.SaveFeedback(c.Request.Context(), owner, req.AnalysisID, req.CorrectLabel, text)
 	}
-	switch {
-	case errors.Is(err, store.ErrNotFound):
-		fail(c, http.StatusNotFound, "analysis_not_found", "The analysis was not found.")
-	case err != nil:
-		s.internal(c, err)
-	default:
-		c.JSON(http.StatusOK, gin.H{"status": "recorded"})
+	if err != nil {
+		s.analysisError(c, err)
+		return
 	}
+	c.JSON(http.StatusOK, gin.H{"status": "recorded"})
 }
 
-// owner identifies whose analyses are requested: those of a channel (X-API-Key) or of a browser session.
-// The session id is a random UUID created by the web app; knowing it is what gives access to the history.
+// owner identifies whose analyses are requested: those of a channel (X-API-Key), of an account (Authorization) or of
+// a browser session. The session id is a random UUID created by the web app; knowing it gives access to the history.
 func (s *Server) owner(c *gin.Context) (store.Owner, bool) {
 	if c.GetHeader("X-API-Key") != "" {
 		conn, ok := s.authenticate(c)
 		return store.Owner{ConnectionID: conn.ID}, ok
 	}
+	if c.GetHeader("Authorization") != "" {
+		user, _, ok := s.user(c)
+		return store.Owner{UserID: user.ID}, ok
+	}
 	id := c.GetHeader("X-Session-ID")
 	if !uuidRE.MatchString(id) {
-		fail(c, http.StatusUnauthorized, "unauthorized", "Send X-Session-ID or X-API-Key.")
+		fail(c, http.StatusUnauthorized, "unauthorized", "Sign in, or send X-Session-ID or X-API-Key.")
 		return store.Owner{}, false
 	}
 	return store.Owner{SessionID: id}, true

@@ -17,6 +17,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/goccy/go-yaml"
 
+	"github.com/doni9977/fraud-guard/src/backend/internal/auth"
 	"github.com/doni9977/fraud-guard/src/backend/internal/mlclient"
 	"github.com/doni9977/fraud-guard/src/backend/internal/policy"
 	"github.com/doni9977/fraud-guard/src/backend/internal/store"
@@ -31,10 +32,13 @@ const (
 
 func init() { gin.SetMode(gin.TestMode) }
 
-// memStore mirrors the behaviour of the PostgreSQL store, which has its own integration tests.
+// memStore mirrors the behaviour of the PostgreSQL store for analyses. Accounts are tested with a real database,
+// see accounts_test.go.
 type memStore struct {
+	Accounts
 	items    []store.Analysis
 	feedback map[string]string
+	filter   store.Filter // of the last list
 	failing  error
 }
 
@@ -60,7 +64,8 @@ func (m *memStore) FindDelivery(_ context.Context, conn, id string) (store.Analy
 func owns(o store.Owner, a store.Analysis) bool {
 	return a.SessionID != nil && *a.SessionID == o.SessionID || a.ConnectionID != nil && *a.ConnectionID == o.ConnectionID
 }
-func (m *memStore) ListAnalyses(_ context.Context, o store.Owner, _, _ int) ([]store.Analysis, int, error) {
+func (m *memStore) ListAnalyses(_ context.Context, o store.Owner, f store.Filter, _, _ int) ([]store.Analysis, int, error) {
+	m.filter = f
 	var out []store.Analysis
 	for _, a := range m.items {
 		if owns(o, a) {
@@ -68,6 +73,23 @@ func (m *memStore) ListAnalyses(_ context.Context, o store.Owner, _, _ int) ([]s
 		}
 	}
 	return out, len(out), m.failing
+}
+func (m *memStore) GetAnalysis(_ context.Context, o store.Owner, id string) (store.Analysis, error) {
+	for _, a := range m.items {
+		if a.ID == id && owns(o, a) {
+			return a, m.failing
+		}
+	}
+	return store.Analysis{}, store.ErrNotFound
+}
+func (m *memStore) DeleteAnalysis(_ context.Context, o store.Owner, id string) error {
+	for i, a := range m.items {
+		if a.ID == id && owns(o, a) {
+			m.items = append(m.items[:i], m.items[i+1:]...)
+			return m.failing
+		}
+	}
+	return store.ErrNotFound
 }
 func (m *memStore) DeleteAnalyses(_ context.Context, o store.Owner) (int64, error) {
 	var kept []store.Analysis
@@ -123,8 +145,12 @@ type env struct {
 func setup(t *testing.T) *env {
 	t.Helper()
 	e := &env{t: t, store: &memStore{feedback: map[string]string{}}, ml: &fakeML{p: 0.9}}
-	h, err := NewServer(e.store, e.ml, slog.New(slog.NewTextHandler(io.Discard, nil))).
-		Router([]string{"http://localhost:5173"}, nil)
+	tokens, err := auth.NewTokens(secret)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h, err := NewServer(e.store, e.ml, slog.New(slog.NewTextHandler(io.Discard, nil)), tokens, nil, origin).
+		Router([]string{origin}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -309,6 +335,15 @@ func TestHistoryFeedbackAndDeletionAreLimitedToTheOwner(t *testing.T) {
 	if code, _, _ := e.do("POST", "/api/v1/feedback", report, "X-Session-ID", sessionB); code != 404 {
 		t.Errorf("another session reports: %d", code)
 	}
+	one := "/api/v1/analyses/" + a["id"].(string)
+	for _, method := range []string{"GET", "DELETE"} {
+		if code, _, _ := e.do(method, one, "", "X-Session-ID", sessionB); code != 404 {
+			t.Errorf("another session: %s gives %d", method, code)
+		}
+	}
+	if code, out, _ := e.do("GET", one, "", "X-Session-ID", sessionA); code != 200 || out["id"] != a["id"] {
+		t.Errorf("%d %v", code, out)
+	}
 	if _, out, _ := e.do("DELETE", "/api/v1/analyses", "", "X-Session-ID", sessionB); out["deleted"] != 0.0 {
 		t.Errorf("another session deletes %v", out)
 	}
@@ -321,10 +356,20 @@ func TestHistoryFeedbackAndDeletionAreLimitedToTheOwner(t *testing.T) {
 	if _, out, _ := e.do("DELETE", "/api/v1/analyses", "", "X-Session-ID", sessionA); out["deleted"] != 1.0 {
 		t.Errorf("%v", out)
 	}
-	for _, q := range []string{"limit=0", "limit=51", "limit=x", "offset=-1"} {
-		if code, _, _ := e.do("GET", "/api/v1/analyses?"+q, "", "X-Session-ID", sessionA); code != 400 {
-			t.Errorf("%s: %d", q, code)
+	for q, reason := range map[string]string{
+		"limit=0": "invalid_page", "limit=101": "invalid_page", "limit=x": "invalid_page", "offset=-1": "invalid_page",
+		"classification=spam": "invalid_filter", "source=email": "invalid_filter", "q=" + strings.Repeat("a", 101): "invalid_filter",
+		"q=%00": "invalid_filter", "q=%ff": "invalid_filter", "from=2026-12-27": "invalid_filter", "to=yesterday": "invalid_filter",
+	} {
+		if code, out, _ := e.do("GET", "/api/v1/analyses?"+q, "", "X-Session-ID", sessionA); code != 400 || out["error"] != reason {
+			t.Errorf("%s: %d %v", q, code, out)
 		}
+	}
+	e.do("GET", "/api/v1/analyses?classification=safe&source=sms&q=+%D0%BA%D0%BE%D0%B4+&from=2026-12-27T00:00:00+05:00&to=2026-12-27T19:00:00Z",
+		"", "X-Session-ID", sessionA)
+	f := e.store.filter
+	if f.Classification != "safe" || f.Source != "sms" || f.Text != "код" || f.From == nil || f.To == nil || f.To.Sub(*f.From) != 24*time.Hour {
+		t.Errorf("%+v", f)
 	}
 }
 
@@ -386,9 +431,9 @@ func TestRateLimiterWindowSlides(t *testing.T) {
 
 func TestCORSAllowsOnlyTheConfiguredOrigin(t *testing.T) {
 	e := setup(t)
-	code, _, h := e.do("OPTIONS", "/api/v1/analyze", "", "Origin", "http://localhost:5173")
-	if code != 204 || h.Get("Access-Control-Allow-Origin") != "http://localhost:5173" ||
-		!strings.Contains(h.Get("Access-Control-Allow-Headers"), "X-Session-ID") {
+	code, _, h := e.do("OPTIONS", "/api/v1/analyze", "", "Origin", origin)
+	if code != 204 || h.Get("Access-Control-Allow-Origin") != origin || h.Get("Access-Control-Allow-Credentials") != "true" ||
+		!strings.Contains(h.Get("Access-Control-Allow-Headers"), "Authorization, Content-Type, X-API-Key, X-Session-ID") {
 		t.Errorf("%d %v", code, h)
 	}
 	if _, _, h := e.do("OPTIONS", "/api/v1/analyze", "", "Origin", "http://evil.example"); h.Get("Access-Control-Allow-Origin") != "" {
@@ -405,11 +450,16 @@ func TestOpenAPIDescribesEveryRoute(t *testing.T) {
 	}
 	described := 0
 	for _, methods := range spec.Paths {
-		described += len(methods)
+		for name := range methods {
+			if name != "parameters" {
+				described++
+			}
+		}
 	}
 	routes := setup(t).h.Routes()
 	for _, r := range routes {
-		if _, ok := spec.Paths[r.Path][strings.ToLower(r.Method)]; !ok {
+		path := strings.ReplaceAll(r.Path, ":id", "{id}")
+		if _, ok := spec.Paths[path][strings.ToLower(r.Method)]; !ok {
 			t.Errorf("%s %s is not described", r.Method, r.Path)
 		}
 	}

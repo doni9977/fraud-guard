@@ -30,6 +30,12 @@ function Invoke-Hidden($file, $arguments) {
     $p.WaitForExit()
     return $p.ExitCode
 }
+function Test-MlPython($exe) {
+    # An interrupted "pip install" leaves python.exe without the libraries, so its presence alone is not enough.
+    if (-not (Test-Path $exe)) { return $false }
+    & $exe -c "import sys, importlib.util as u; sys.exit(any(u.find_spec(m) is None for m in ('uvicorn', 'fastapi', 'sklearn', 'pandas', 'joblib')))"
+    return $LASTEXITCODE -eq 0
+}
 function Start-Service_($name, $file, $arguments, $dir) {
     Write-Host "Starting $name (log: logs\$name.log)"
     $p = Start-Process $file -ArgumentList $arguments -WorkingDirectory $dir -NoNewWindow -PassThru `
@@ -55,8 +61,8 @@ try {
     # --- checks before anything is started
     $go = Find-Program "go.exe" "go\bin\go.exe" "Install Go from https://go.dev/dl/"
     $node = Find-Program "node.exe" "node\node.exe" "Install Node.js from https://nodejs.org/"
-    $python = @("$ml\.venv\Scripts\python.exe", "$root\..\ml\.venv\Scripts\python.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
-    if (-not $python) { throw "The Python environment was not found. Run src\ml\run_training.ps1 first." }
+    $python = @("$ml\.venv\Scripts\python.exe", "$root\..\ml\.venv\Scripts\python.exe") | Where-Object { Test-MlPython $_ } | Select-Object -First 1
+    if (-not $python) { throw "No Python environment with all libraries was found. Run src\ml\run_training.ps1 and let it finish." }
     if (-not (Test-Path "$ml\artifacts\model.joblib")) { throw "The model was not found. Run src\ml\run_training.ps1 first." }
     foreach ($port in 8000, 8080, 5173) {
         if (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue) {
@@ -78,6 +84,11 @@ try {
         if ($code -ne 0) { throw "initdb failed with code $code" }
         [IO.File]::WriteAllText($envFile, "DATABASE_URL=postgres://fraudguard:$password@127.0.0.1:$pgPort/postgres?sslmode=disable`n")
     }
+    if (-not ([IO.File]::ReadAllText($envFile) -match '(?m)^\s*JWT_SECRET=')) {
+        $bytes = New-Object byte[] 32
+        [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+        [IO.File]::AppendAllText($envFile, "`nJWT_SECRET=" + [BitConverter]::ToString($bytes).Replace("-", "") + "`n")
+    }
     foreach ($line in [IO.File]::ReadAllLines($envFile)) {
         if ($line -match '^\s*([A-Z_]+)=(.*)$') { [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2].Trim(), "Process") }
     }
@@ -98,7 +109,7 @@ try {
     $env:API_PORT = "8080"
     $env:ML_SERVICE_URL = "http://127.0.0.1:8000"
     $env:CORS_ORIGIN = "http://localhost:5173"
-    $env:VITE_API_URL = "http://127.0.0.1:8080"
+    $env:VITE_API_URL = "http://localhost:8080" # not 127.0.0.1: the sign-in cookie needs the same host as the page
     $env:VITE_USE_MOCK = "false"
     Start-Service_ "ml" $python "-m uvicorn fraudguard_ml.service:app --host 127.0.0.1 --port 8000" $ml
 

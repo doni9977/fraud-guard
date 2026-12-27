@@ -75,7 +75,7 @@ func TestSessionHistoryFeedbackAndDeletion(t *testing.T) {
 		}
 		last = saved
 	}
-	items, total, err := s.ListAnalyses(ctx, mine, 2, 0)
+	items, total, err := s.ListAnalyses(ctx, mine, Filter{}, 2, 0)
 	if err != nil || total != 3 || len(items) != 2 || items[0].ID != last.ID {
 		t.Fatalf("total=%d items=%d err=%v", total, len(items), err)
 	}
@@ -83,10 +83,10 @@ func TestSessionHistoryFeedbackAndDeletion(t *testing.T) {
 		a.Thresholds != (policy.Thresholds{Suspicious: 0.3, Fraudulent: 0.7}) {
 		t.Errorf("record changed in the database: %+v", a)
 	}
-	if _, total, _ := s.ListAnalyses(ctx, other, 10, 0); total != 0 {
+	if _, total, _ := s.ListAnalyses(ctx, other, Filter{}, 10, 0); total != 0 {
 		t.Error("another session sees the history")
 	}
-	if _, total, _ := s.ListAnalyses(ctx, Owner{}, 10, 0); total != 0 {
+	if _, total, _ := s.ListAnalyses(ctx, Owner{}, Filter{}, 10, 0); total != 0 {
 		t.Error("an empty owner sees records")
 	}
 	comment := "ok"
@@ -107,13 +107,62 @@ func TestSessionHistoryFeedbackAndDeletion(t *testing.T) {
 	}
 }
 
-func TestConcurrentDeliveriesCreateOneAnalysis(t *testing.T) {
+func TestHistoryFilters(t *testing.T) {
 	s, ctx := open(t), context.Background()
-	phone1, key, err := s.CreateConnection(ctx, "sms", "phone 1")
+	phone, _, err := s.CreateConnection(ctx, nil, "sms", "phone")
 	if err != nil {
 		t.Fatal(err)
 	}
-	phone2, _, err := s.CreateConnection(ctx, "sms", "phone 2")
+	owner := Owner{SessionID: newSession(t, s), ConnectionID: phone.ID}
+	var middle Analysis
+	for i, m := range []struct{ preview, classification string }{
+		{"Ваша ПОСЫЛКА задержана", "fraudulent"},
+		{"Қауіпсіз хабарлама 100%", "safe"},
+		{"посылка в пункте выдачи", "safe"},
+	} {
+		a := sample()
+		a.Preview, a.Classification, a.SessionID = m.preview, m.classification, &owner.SessionID
+		if i == 0 {
+			id := newSession(t, s)
+			a.Source, a.SessionID, a.ConnectionID, a.ExternalID = "sms", nil, &phone.ID, &id
+		}
+		saved, _, err := s.SaveAnalysis(ctx, a)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if i == 1 {
+			middle = saved
+		}
+	}
+	for _, tc := range []struct {
+		name string
+		f    Filter
+		want int
+	}{
+		{"everything", Filter{}, 3},
+		{"class", Filter{Classification: "safe"}, 2},
+		{"source", Filter{Source: "sms"}, 1},
+		{"Russian in another case", Filter{Text: "Посылка"}, 2},
+		{"Kazakh in another case", Filter{Text: "қАУІПСІЗ"}, 1},
+		{"a percent sign is not a wildcard", Filter{Text: "%"}, 1},
+		{"several conditions", Filter{Text: "посылка", Classification: "safe", Source: "web"}, 1},
+		{"from includes the moment", Filter{From: &middle.CreatedAt}, 2},
+		{"to excludes the moment", Filter{To: &middle.CreatedAt}, 1},
+	} {
+		items, total, err := s.ListAnalyses(ctx, owner, tc.f, 1, 0)
+		if err != nil || total != tc.want || len(items) != 1 {
+			t.Errorf("%s: total=%d items=%d err=%v, want %d", tc.name, total, len(items), err, tc.want)
+		}
+	}
+}
+
+func TestConcurrentDeliveriesCreateOneAnalysis(t *testing.T) {
+	s, ctx := open(t), context.Background()
+	phone1, key, err := s.CreateConnection(ctx, nil, "sms", "phone 1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	phone2, _, err := s.CreateConnection(ctx, nil, "sms", "phone 2")
 	if err != nil {
 		t.Fatal(err)
 	}

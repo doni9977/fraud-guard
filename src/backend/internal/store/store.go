@@ -1,11 +1,9 @@
-// Package store keeps analyses, model versions, channel connections and feedback in PostgreSQL.
+// Package store keeps analyses, accounts, model versions, channel connections and feedback in PostgreSQL.
 package store
 
 import (
 	"context"
-	"crypto/rand"
 	"embed"
-	"encoding/base64"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -17,7 +15,6 @@ import (
 
 	"github.com/doni9977/fraud-guard/src/backend/internal/mlclient"
 	"github.com/doni9977/fraud-guard/src/backend/internal/policy"
-	"github.com/doni9977/fraud-guard/src/backend/internal/redact"
 )
 
 //go:embed migrations/*.sql
@@ -33,6 +30,7 @@ type Analysis struct {
 	ExternalID        *string
 	ConnectionID      *string
 	SessionID         *string
+	UserID            *string
 	ModelVersion      string
 	PFraud            float64
 	Thresholds        policy.Thresholds // of ModelVersion, read only
@@ -48,16 +46,11 @@ type Analysis struct {
 	CreatedAt         time.Time
 }
 
-// Owner limits access to analyses: a browser session or a channel connection, never both.
+// Owner limits access to analyses. Exactly one field is set: a browser session, a channel connection or an account.
 type Owner struct {
 	SessionID    string
 	ConnectionID string
-}
-
-type Connection struct {
-	ID          string
-	ChannelType string
-	Name        string
+	UserID       string
 }
 
 type Store struct{ pool *pgxpool.Pool }
@@ -132,7 +125,7 @@ func (s *Store) SaveModel(ctx context.Context, m mlclient.Model) (policy.Thresho
 	return t, err
 }
 
-const columns = `id::text, source, external_msg_id, channel_connection_id::text, session_id::text, model_version,
+const columns = `id::text, source, external_msg_id, channel_connection_id::text, session_id::text, user_id::text, model_version,
 	p_fraud::float8, classification, indicators, top_terms, language, language_supported, message_hash,
 	redacted_preview, processing_time_ms, received_at, created_at,
 	(SELECT threshold_suspicious::float8 FROM model_versions WHERE version = analyses.model_version),
@@ -140,7 +133,7 @@ const columns = `id::text, source, external_msg_id, channel_connection_id::text,
 
 func scan(row pgx.Row) (Analysis, error) {
 	var a Analysis
-	err := row.Scan(&a.ID, &a.Source, &a.ExternalID, &a.ConnectionID, &a.SessionID, &a.ModelVersion, &a.PFraud,
+	err := row.Scan(&a.ID, &a.Source, &a.ExternalID, &a.ConnectionID, &a.SessionID, &a.UserID, &a.ModelVersion, &a.PFraud,
 		&a.Classification, &a.Indicators, &a.TopTerms, &a.Language, &a.LanguageSupported, &a.MessageHash,
 		&a.Preview, &a.ProcessingTimeMS, &a.ReceivedAt, &a.CreatedAt,
 		&a.Thresholds.Suspicious, &a.Thresholds.Fraudulent)
@@ -156,13 +149,13 @@ func (s *Store) SaveAnalysis(ctx context.Context, a Analysis) (saved Analysis, d
 	saved, err = scan(s.pool.QueryRow(ctx, `
 		INSERT INTO analyses (source, external_msg_id, channel_connection_id, session_id, model_version, p_fraud,
 			classification, indicators, top_terms, language, language_supported, message_hash, redacted_preview,
-			processing_time_ms, received_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+			processing_time_ms, received_at, user_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
 		ON CONFLICT (channel_connection_id, external_msg_id) DO NOTHING
 		RETURNING `+columns,
 		a.Source, a.ExternalID, a.ConnectionID, a.SessionID, a.ModelVersion, a.PFraud, a.Classification,
 		a.Indicators, a.TopTerms, a.Language, a.LanguageSupported, a.MessageHash, a.Preview, a.ProcessingTimeMS,
-		a.ReceivedAt))
+		a.ReceivedAt, a.UserID))
 	if errors.Is(err, ErrNotFound) && a.ConnectionID != nil && a.ExternalID != nil {
 		saved, err = s.FindDelivery(ctx, *a.ConnectionID, *a.ExternalID)
 		return saved, true, err
@@ -175,16 +168,32 @@ func (s *Store) FindDelivery(ctx context.Context, connectionID, externalID strin
 		WHERE channel_connection_id = $1 AND external_msg_id = $2`, connectionID, externalID))
 }
 
-const ownedBy = ` (session_id = NULLIF($1, '')::uuid OR channel_connection_id = NULLIF($2, '')::uuid) `
+const ownedBy = ` (session_id = NULLIF($1, '')::uuid OR channel_connection_id = NULLIF($2, '')::uuid
+	OR user_id = NULLIF($3, '')::uuid) `
 
-func (s *Store) ListAnalyses(ctx context.Context, o Owner, limit, offset int) ([]Analysis, int, error) {
+// Filter narrows the history. Empty fields match everything.
+type Filter struct {
+	Classification string
+	Source         string
+	Text           string     // a part of the masked preview in upper or lower case
+	From, To       *time.Time // created at or after From and before To
+}
+
+// matching is the SQL condition for a Filter. A database with the locale C, such as the one created by
+// scripts/dev.ps1, knows the case of Latin letters only, so the collation for Russian and Kazakh is explicit.
+const matching = ` AND ($4 = '' OR classification = $4) AND ($5 = '' OR source = $5)
+	AND ($6 = '' OR position(lower($6 COLLATE "und-x-icu") IN lower(redacted_preview COLLATE "und-x-icu")) > 0)
+	AND ($7::timestamptz IS NULL OR created_at >= $7) AND ($8::timestamptz IS NULL OR created_at < $8) `
+
+// ListAnalyses returns one page, newest first, and the number of all analyses that match.
+func (s *Store) ListAnalyses(ctx context.Context, o Owner, f Filter, limit, offset int) ([]Analysis, int, error) {
+	args := []any{o.SessionID, o.ConnectionID, o.UserID, f.Classification, f.Source, f.Text, f.From, f.To}
 	var total int
-	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM analyses WHERE`+ownedBy, o.SessionID, o.ConnectionID).
-		Scan(&total); err != nil {
+	if err := s.pool.QueryRow(ctx, `SELECT count(*) FROM analyses WHERE`+ownedBy+matching, args...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
-	rows, err := s.pool.Query(ctx, `SELECT `+columns+` FROM analyses WHERE`+ownedBy+
-		`ORDER BY created_at DESC, id LIMIT $3 OFFSET $4`, o.SessionID, o.ConnectionID, limit, offset)
+	rows, err := s.pool.Query(ctx, `SELECT `+columns+` FROM analyses WHERE`+ownedBy+matching+
+		`ORDER BY created_at DESC, id LIMIT $9 OFFSET $10`, append(args, limit, offset)...)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -192,54 +201,34 @@ func (s *Store) ListAnalyses(ctx context.Context, o Owner, limit, offset int) ([
 	return items, total, err
 }
 
+func (s *Store) GetAnalysis(ctx context.Context, o Owner, id string) (Analysis, error) {
+	return scan(s.pool.QueryRow(ctx, `SELECT `+columns+` FROM analyses WHERE id = $4 AND`+ownedBy,
+		o.SessionID, o.ConnectionID, o.UserID, id))
+}
+
+func (s *Store) DeleteAnalysis(ctx context.Context, o Owner, id string) error {
+	tag, err := s.pool.Exec(ctx, `DELETE FROM analyses WHERE id = $4 AND`+ownedBy, o.SessionID, o.ConnectionID, o.UserID, id)
+	if err == nil && tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return err
+}
+
 func (s *Store) DeleteAnalyses(ctx context.Context, o Owner) (int64, error) {
-	tag, err := s.pool.Exec(ctx, `DELETE FROM analyses WHERE`+ownedBy, o.SessionID, o.ConnectionID)
+	tag, err := s.pool.Exec(ctx, `DELETE FROM analyses WHERE`+ownedBy, o.SessionID, o.ConnectionID, o.UserID)
 	return tag.RowsAffected(), err
 }
 
 // SaveFeedback records the corrected label; ErrNotFound when the analysis does not exist or belongs to someone else.
 func (s *Store) SaveFeedback(ctx context.Context, o Owner, analysisID, label string, comment *string) error {
 	tag, err := s.pool.Exec(ctx, `
-		INSERT INTO feedback (analysis_id, correct_label, comment)
-		SELECT id, $4, $5 FROM analyses WHERE id = $3 AND`+ownedBy+`
-		ON CONFLICT (analysis_id) DO UPDATE
-		SET correct_label = EXCLUDED.correct_label, comment = EXCLUDED.comment, created_at = now()`,
-		o.SessionID, o.ConnectionID, analysisID, label, comment)
+		INSERT INTO feedback (analysis_id, user_id, correct_label, comment)
+		SELECT id, NULLIF($3, '')::uuid, $5, $6 FROM analyses WHERE id = $4 AND`+ownedBy+`
+		ON CONFLICT (analysis_id) DO UPDATE SET user_id = EXCLUDED.user_id, correct_label = EXCLUDED.correct_label,
+			comment = EXCLUDED.comment, created_at = now()`,
+		o.SessionID, o.ConnectionID, o.UserID, analysisID, label, comment)
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrNotFound
 	}
 	return err
-}
-
-// CreateConnection registers an adapter and returns its API key. Only the hash is stored, so the key is shown once.
-func (s *Store) CreateConnection(ctx context.Context, channelType, name string) (Connection, string, error) {
-	raw := make([]byte, 32)
-	if _, err := rand.Read(raw); err != nil {
-		return Connection{}, "", err
-	}
-	key := "fg_" + base64.RawURLEncoding.EncodeToString(raw)
-	c := Connection{ChannelType: channelType, Name: name}
-	err := s.pool.QueryRow(ctx, `INSERT INTO channel_connections (channel_type, name, api_key_hash)
-		VALUES ($1, $2, $3) RETURNING id::text`, channelType, name, redact.Hash(key)).Scan(&c.ID)
-	return c, key, err
-}
-
-func (s *Store) RevokeConnection(ctx context.Context, id string) error {
-	tag, err := s.pool.Exec(ctx, `UPDATE channel_connections SET status = 'revoked' WHERE id::text = $1`, id)
-	if err == nil && tag.RowsAffected() == 0 {
-		return ErrNotFound
-	}
-	return err
-}
-
-// Authenticate finds the active connection of an API key and records its activity.
-func (s *Store) Authenticate(ctx context.Context, key string) (Connection, error) {
-	var c Connection
-	err := s.pool.QueryRow(ctx, `UPDATE channel_connections SET last_seen_at = now()
-		WHERE api_key_hash = $1 AND status = 'active' RETURNING id::text, channel_type, name`, redact.Hash(key)).
-		Scan(&c.ID, &c.ChannelType, &c.Name)
-	if errors.Is(err, pgx.ErrNoRows) {
-		err = ErrNotFound
-	}
-	return c, err
 }
