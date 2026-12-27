@@ -1,31 +1,63 @@
 import { useState } from 'react';
-import { Check, ChevronRight, Copy, ShieldCheck } from 'lucide-react';
+import { Check, ChevronRight, Copy, Download, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
+import { API_BASE_URL } from '../api/client';
 import { PageHeader } from '../components/ui/PageHeader';
-import { card, eyebrow, focusRing, pill } from '../components/ui/styles';
+import { btnSecondary, card, eyebrow, focusRing, innerRing, pill } from '../components/ui/styles';
+import { USE_MOCK } from '../config';
 
-type EndpointId = 'analyze' | 'ingest' | 'analyses' | 'feedback';
+type EndpointId =
+  | 'analyze'
+  | 'analyses'
+  | 'feedback'
+  | 'stats'
+  | 'register'
+  | 'login'
+  | 'refresh'
+  | 'connections'
+  | 'ingest';
 
 interface Endpoint {
   id: EndpointId;
   method: 'GET' | 'POST';
   path: string;
-  planned?: boolean;
   headers: { name: string; value: string; required: boolean }[];
   request: string;
   response: string;
+  status?: string;
 }
 
-const AUTH = { name: 'Authorization', value: 'Bearer API_KEY', required: true };
+const API_KEY = { name: 'X-API-Key', value: 'API_KEY', required: true };
+const TOKEN = { name: 'Authorization', value: 'Bearer ACCESS_TOKEN', required: true };
+const SESSION = { name: 'X-Session-ID', value: 'UUID', required: false };
+/** An account, or a browser session when nobody is signed in. */
+const OWNER = [{ ...TOKEN, required: false }, SESSION];
 const JSON_TYPE = { name: 'Content-Type', value: 'application/json', required: true };
+
+const SIGNED_IN = JSON.stringify(
+  {
+    access_token: 'eyJhbGciOiJIUzI1NiIs…',
+    token_type: 'Bearer',
+    expires_in: 900,
+    user: {
+      id: '6f1c2b7e-0d4a-4f0e-9a58-2f8d1c3b5a70',
+      email: 'user@example.com',
+      name: 'Aigerim',
+      role: 'user',
+      created_at: '2026-12-27T09:00:00Z',
+    },
+  },
+  null,
+  2,
+);
 
 const ENDPOINTS: Endpoint[] = [
   {
     id: 'analyze',
     method: 'POST',
     path: '/api/v1/analyze',
-    headers: [AUTH, JSON_TYPE],
+    headers: [...OWNER, JSON_TYPE],
     request: JSON.stringify(
       {
         message:
@@ -56,37 +88,10 @@ const ENDPOINTS: Endpoint[] = [
           text: 'Do not open links or share personal information.',
         },
         source: 'web',
+        top_terms: [{ term: 'gift', weight: 0.41 }],
+        language_supported: true,
         model_version: 'baseline-0.1',
         processing_time_ms: 120,
-      },
-      null,
-      2,
-    ),
-  },
-  {
-    id: 'ingest',
-    method: 'POST',
-    path: '/api/v1/messages/ingest',
-    headers: [AUTH, JSON_TYPE],
-    request: JSON.stringify(
-      {
-        message_id: 'tg-000123',
-        source: 'telegram',
-        text: 'Your account will be blocked today. Send the code from SMS.',
-        language: 'en',
-        received_at: '2026-10-22T12:00:00Z',
-      },
-      null,
-      2,
-    ),
-    response: JSON.stringify(
-      {
-        id: 'e5f6a7b8',
-        classification: 'fraudulent',
-        confidence: 0.91,
-        risk_level: 'high',
-        warning: { show: true },
-        source: 'telegram',
       },
       null,
       2,
@@ -96,9 +101,8 @@ const ENDPOINTS: Endpoint[] = [
     id: 'analyses',
     method: 'GET',
     path: '/api/v1/analyses',
-    planned: true,
-    headers: [AUTH],
-    request: 'GET /api/v1/analyses?limit=20',
+    headers: OWNER,
+    request: 'GET /api/v1/analyses?limit=20&classification=fraudulent',
     response: JSON.stringify(
       {
         items: [
@@ -121,7 +125,7 @@ const ENDPOINTS: Endpoint[] = [
     id: 'feedback',
     method: 'POST',
     path: '/api/v1/feedback',
-    headers: [AUTH, JSON_TYPE],
+    headers: [...OWNER, JSON_TYPE],
     request: JSON.stringify(
       {
         analysis_id: 'a1b2c3d4',
@@ -132,6 +136,108 @@ const ENDPOINTS: Endpoint[] = [
       2,
     ),
     response: JSON.stringify({ status: 'recorded' }, null, 2),
+  },
+  {
+    id: 'stats',
+    method: 'GET',
+    path: '/api/v1/stats',
+    headers: OWNER,
+    request: 'GET /api/v1/stats?days=30&tz_offset=300',
+    response: JSON.stringify(
+      {
+        total: 12,
+        by_class: { safe: 7, suspicious: 2, fraudulent: 3 },
+        by_source: { web: 10, telegram: 2, sms: 0 },
+        fraud_rate: 0.25,
+        average_confidence: 0.91,
+        average_risk: 0.34,
+        trend: [{ date: '2026-12-27', safe: 1, suspicious: 0, fraudulent: 1 }],
+      },
+      null,
+      2,
+    ),
+  },
+  {
+    id: 'register',
+    method: 'POST',
+    path: '/api/v1/auth/register',
+    headers: [SESSION, JSON_TYPE],
+    request: JSON.stringify(
+      { email: 'user@example.com', password: 'PASSWORD', name: 'Aigerim' },
+      null,
+      2,
+    ),
+    response: SIGNED_IN,
+    status: '201 Created',
+  },
+  {
+    id: 'login',
+    method: 'POST',
+    path: '/api/v1/auth/login',
+    headers: [SESSION, JSON_TYPE],
+    request: JSON.stringify({ email: 'user@example.com', password: 'PASSWORD' }, null, 2),
+    response: SIGNED_IN,
+  },
+  {
+    id: 'refresh',
+    method: 'POST',
+    path: '/api/v1/auth/refresh',
+    headers: [{ name: 'Cookie', value: 'fg_refresh=REFRESH_TOKEN', required: true }],
+    request: 'POST /api/v1/auth/refresh',
+    response: SIGNED_IN,
+  },
+  {
+    id: 'connections',
+    method: 'POST',
+    path: '/api/v1/connections',
+    headers: [TOKEN, JSON_TYPE],
+    request: JSON.stringify({ channel_type: 'telegram', name: 'My bot' }, null, 2),
+    response: JSON.stringify(
+      {
+        connection: {
+          id: '0b7a2f5c-93d1-4c6e-8f1a-5d2e7c9b4a10',
+          channel_type: 'telegram',
+          name: 'My bot',
+          status: 'active',
+          created_at: '2026-12-27T09:00:00Z',
+          last_seen_at: null,
+          messages: 0,
+        },
+        api_key: 'API_KEY',
+      },
+      null,
+      2,
+    ),
+    status: '201 Created',
+  },
+  {
+    id: 'ingest',
+    method: 'POST',
+    path: '/api/v1/messages/ingest',
+    headers: [API_KEY, JSON_TYPE],
+    request: JSON.stringify(
+      {
+        message_id: 'tg-000123',
+        source: 'telegram',
+        message: 'Your account will be blocked today. Send the code from SMS.',
+        language: 'en',
+        received_at: '2026-10-22T12:00:00Z',
+      },
+      null,
+      2,
+    ),
+    response: JSON.stringify(
+      {
+        id: 'e5f6a7b8',
+        classification: 'fraudulent',
+        confidence: 0.91,
+        risk_level: 'high',
+        warning: { show: true },
+        source: 'telegram',
+      },
+      null,
+      2,
+    ),
   },
 ];
 
@@ -163,7 +269,7 @@ function CodeBlock({ title, code, badge }: { title: string; code: string; badge?
 
   return (
     <section className="overflow-hidden rounded-2xl bg-slate-900 text-slate-100 shadow-sm">
-      <div className="flex items-center justify-between gap-3 border-b border-slate-700 px-5 py-3">
+      <div className="flex items-center justify-between gap-3 border-b border-slate-700 px-5 py-2">
         <h3 className="text-sm font-semibold">{title}</h3>
         <div className="flex items-center gap-2">
           {badge && (
@@ -176,7 +282,7 @@ function CodeBlock({ title, code, badge }: { title: string; code: string; badge?
             type="button"
             onClick={() => void copy()}
             aria-label={`${t('api.copy')}: ${title}`}
-            className={`inline-flex h-10 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-slate-200 hover:bg-slate-800 ${focusRing}`}
+            className={`inline-flex h-12 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-slate-200 hover:bg-slate-800 ${innerRing} focus-visible:outline-sky-300`}
           >
             {copied ? (
               <Check aria-hidden="true" className="h-4 w-4" />
@@ -187,7 +293,12 @@ function CodeBlock({ title, code, badge }: { title: string; code: string; badge?
           </button>
         </div>
       </div>
-      <pre className="overflow-x-auto p-5 text-[13px] leading-relaxed">
+      <pre
+        role="region"
+        aria-label={title}
+        tabIndex={0} // scrolling with the keyboard
+        className={`overflow-x-auto p-5 text-[13px] leading-relaxed ${innerRing} focus-visible:outline-sky-300`}
+      >
         <code>{code}</code>
       </pre>
     </section>
@@ -206,10 +317,22 @@ export function ApiDocsPage() {
         title={t('api.title')}
         subtitle={t('api.subtitle')}
         actions={
-          <span className={`${pill} bg-blue-50 text-blue-800`}>
-            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-blue-700" />
-            {t('api.version')}
-          </span>
+          <div className="flex flex-wrap items-center gap-4">
+            <span className={`${pill} bg-blue-50 text-blue-800`}>
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-blue-700" />
+              {t('api.version')}
+            </span>
+            {!USE_MOCK && (
+              <a
+                href={`${API_BASE_URL}/api/v1/openapi.yaml`}
+                download="fraudguard-openapi.yaml"
+                className={btnSecondary}
+              >
+                <Download aria-hidden="true" className="h-5 w-5" />
+                {t('api.spec')}
+              </a>
+            )}
+          </div>
         }
       />
 
@@ -224,7 +347,7 @@ export function ApiDocsPage() {
       </div>
 
       <div className="grid gap-6 xl:grid-cols-5">
-        <div className="space-y-6 xl:col-span-3">
+        <div className="min-w-0 space-y-6 xl:col-span-3">
           <section aria-labelledby="endpoints-title" className={`${card} p-6 sm:p-8`}>
             <h2 id="endpoints-title" className="text-2xl font-medium text-slate-900">
               {t('api.endpoints')}
@@ -247,11 +370,6 @@ export function ApiDocsPage() {
                       <code className="font-mono font-semibold text-slate-900">
                         {endpoint.path}
                       </code>
-                      {endpoint.planned && (
-                        <span className={`${pill} bg-slate-100 text-slate-700`}>
-                          {t('api.planned')}
-                        </span>
-                      )}
                       <span className="flex-1 text-sm text-slate-600">
                         {t(`api.ep.${endpoint.id}.summary`)}
                       </span>
@@ -273,32 +391,43 @@ export function ApiDocsPage() {
             </h2>
             <p className="mt-3 text-slate-700">{t(`api.ep.${selected.id}.description`)}</p>
             <h3 className="mt-6 font-semibold text-slate-900">{t('api.headers')}</h3>
-            <table className="mt-2 w-full text-sm">
-              <tbody>
-                {selected.headers.map((header) => (
-                  <tr key={header.name} className="border-t border-slate-200">
-                    <th
-                      scope="row"
-                      className="py-3 pr-4 text-left font-mono font-medium text-blue-800"
-                    >
-                      {header.name}
-                    </th>
-                    <td className="py-3 pr-4 text-slate-800">{header.value}</td>
-                    <td className="py-3 text-right">
-                      <span className={`${pill} bg-slate-100 text-slate-800`}>
-                        {header.required ? t('api.required') : t('api.optional')}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div
+              role="region"
+              aria-label={t('api.headers')}
+              tabIndex={0} // scrolling with the keyboard
+              className={`relative mt-2 overflow-x-auto ${innerRing} focus-visible:outline-blue-700`}
+            >
+              <table className="w-full text-sm">
+                <tbody>
+                  {selected.headers.map((header) => (
+                    <tr key={header.name} className="border-t border-slate-200">
+                      <th
+                        scope="row"
+                        className="py-3 pr-4 text-left font-mono font-medium text-blue-800"
+                      >
+                        {header.name}
+                      </th>
+                      <td className="py-3 pr-4 text-slate-800">{header.value}</td>
+                      <td className="py-3 text-right">
+                        <span className={`${pill} bg-slate-100 text-slate-800`}>
+                          {header.required ? t('api.required') : t('api.optional')}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>
         </div>
 
-        <div className="space-y-6 xl:col-span-2">
+        <div className="min-w-0 space-y-6 xl:col-span-2">
           <CodeBlock title={t('api.request')} code={selected.request} />
-          <CodeBlock title={t('api.response')} code={selected.response} badge={t('api.success')} />
+          <CodeBlock
+            title={t('api.response', { status: selected.status ?? '200 OK' })}
+            code={selected.response}
+            badge={t('api.success')}
+          />
         </div>
       </div>
     </div>

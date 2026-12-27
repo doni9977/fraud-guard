@@ -29,11 +29,8 @@ Contributions of Abdikasym Nurbakyt before the change (as recorded in Git and Yo
 - Each pre-defense submission is marked with a Git tag: `pre-defense-1`, `pre-defense-2`, `final-pre-defense`.
 
 ## 4. Project Milestones
-| # | Milestone | Deadline | Deliverables |
-|---|---|---|---|
-| 1 | Pre-defense 1 | October 24, 2026 | Analysis, design, documentation, architecture, prototype |
-| 2 | Pre-defense 2 | To be agreed | Basic ML model, working API, and frontend prototype |
-| 3 | Final pre-defense | To be agreed | Complete platform, optimized model, full testing, and documentation |
+
+The current milestones (M1–M8) and the sprint plan for Weeks 3–10 are in [`project-plan.md`](project-plan.md). The pre-defense milestones below this line are kept as the history of the team phase.
 
 ## 5. Sprint Plan (Pre-defense 1)
 | Week | Danial | Nurbakyt (until team change) |
@@ -44,18 +41,7 @@ Contributions of Abdikasym Nurbakyt before the change (as recorded in Git and Yo
 
 ## 6. Risk Management
 
-| # | Risk | Probability | Impact | Mitigation Strategy |
-|---|---|---|---|---|
-| R1 | Insufficient or biased training dataset | Medium | High | Use multiple public datasets (SMS Spam Collection, Kaggle phishing datasets), apply data augmentation techniques |
-| R2 | Low ML model accuracy | Medium | High | Start with well-proven classical models, iteratively improve, consider ensemble methods |
-| R3 | Integration issues between Go backend and Python ML service | Medium | Medium | Define clear API contracts early, use Docker for consistent environments |
-| R4 | Cloud deployment limitations (free tier) | Low | Medium | Design for minimal resource usage, use efficient model formats (ONNX) |
-| R5 | Team member unavailability | Occurred (30 Oct 2026) | High | Project continues individually; scope reduced to the agreed MVP; detailed documentation kept |
-| R6 | Scope creep | Medium | Medium | Strict adherence to MoSCoW priorities, regular scope reviews with supervisor |
-| R7 | Data privacy concerns with user-submitted messages | Low | High | Implement data retention policy, no permanent storage of message content |
-| R8 | SMS or Telegram platform restrictions | Medium | High | Keep the web MVP independent, define a stable ingestion contract, and keep a test adapter in CI so the flow can be demonstrated if a platform blocks a channel |
-| R9 | False positive warning affects user trust | Medium | High | Show confidence and reasons, provide feedback, and warn without deleting or blocking messages |
-| R10 | Duplicate or delayed external delivery | Medium | Medium | Use message identifiers, idempotency keys, timeouts, and explicit delivery status |
+The current risk register with probability, impact in hours and money, exposure, owner and response is [`risk-register.md`](risk-register.md). The earlier qualitative list (R1–R10, October 2026) was replaced by it in PA2.
 
 ## 7. Dependencies
 ```mermaid

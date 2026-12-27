@@ -1,64 +1,30 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
-import { AlertTriangle, Bell, Globe, Lock, Send, UserRound, type LucideIcon } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import {
+  AlertTriangle,
+  Bell,
+  Globe,
+  KeyRound,
+  Lock,
+  Send,
+  UserRound,
+  type LucideIcon,
+} from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import { deleteAnalyses } from '../api/analyses';
+import { AccountRequired } from '../components/account/AccountRequired';
+import { ProfileForm } from '../components/settings/ProfileForm';
+import { SectionCard, type SectionId } from '../components/settings/SectionCard';
+import { SecuritySettings } from '../components/settings/SecuritySettings';
 import { Modal } from '../components/ui/Modal';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Switch } from '../components/ui/Switch';
-import {
-  btnDanger,
-  btnPrimary,
-  btnSecondary,
-  card,
-  focusRing,
-  input,
-  label as labelClass,
-  pill,
-} from '../components/ui/styles';
+import { btnDanger, btnSecondary, focusRing, pill } from '../components/ui/styles';
 import { LANGUAGE_NATIVE_NAMES, LANGUAGE_SHORT, setUiLanguage } from '../i18n';
-import { clearHistory } from '../lib/history';
-import { clearNotifications } from '../lib/notifications';
-import { clearSessionMessages } from '../lib/session';
+import { useAuth } from '../lib/auth';
+import { forgetAllAnalyses } from '../lib/localData';
 import { UI_LANGUAGES, updateSettings, useSettings } from '../lib/settings';
-
-type SectionId = 'profile' | 'notifications' | 'privacy' | 'language';
-const SECTIONS: SectionId[] = ['profile', 'notifications', 'privacy', 'language'];
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-function SectionCard({
-  id,
-  icon: Icon,
-  title,
-  subtitle,
-  children,
-}: {
-  id: SectionId;
-  icon: LucideIcon;
-  title: string;
-  subtitle: string;
-  children: ReactNode;
-}) {
-  return (
-    <section
-      id={`settings-${id}`}
-      aria-labelledby={`settings-${id}-title`}
-      className={`${card} scroll-mt-28 p-6 sm:p-8`}
-    >
-      <div className="flex items-center gap-4 border-b border-slate-200 pb-6">
-        <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
-          <Icon aria-hidden="true" className="h-6 w-6" />
-        </span>
-        <div>
-          <h2 id={`settings-${id}-title`} className="text-xl font-medium text-slate-900">
-            {title}
-          </h2>
-          <p className="text-sm text-slate-600">{subtitle}</p>
-        </div>
-      </div>
-      <div className="pt-6">{children}</div>
-    </section>
-  );
-}
 
 function ToggleRow({
   icon: Icon,
@@ -90,30 +56,26 @@ function ToggleRow({
 
 export function SettingsPage() {
   const { t } = useTranslation();
+  const { user } = useAuth();
   const settings = useSettings();
+  const queryClient = useQueryClient();
   const [active, setActive] = useState<SectionId>('profile');
-  const [name, setName] = useState(settings.profile.name);
-  const [email, setEmail] = useState(settings.profile.email);
-  const [profileStatus, setProfileStatus] = useState<'saved' | 'invalid' | null>(null);
   const [browserBlocked, setBrowserBlocked] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [deleted, setDeleted] = useState(false);
+  const [deletion, setDeletion] = useState<'pending' | 'done' | 'failed' | null>(null);
+  const sections: SectionId[] = [
+    'profile',
+    ...(user ? (['security'] as const) : []),
+    'notifications',
+    'privacy',
+    'language',
+  ];
 
   const goTo = (id: SectionId) => {
     setActive(id);
     document
       .getElementById(`settings-${id}`)
       ?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-  };
-
-  const saveProfile = (event: FormEvent) => {
-    event.preventDefault();
-    if (email.trim() && !EMAIL_RE.test(email.trim())) {
-      setProfileStatus('invalid');
-      return;
-    }
-    updateSettings({ profile: { name: name.trim(), email: email.trim() } });
-    setProfileStatus('saved');
   };
 
   const toggleBrowser = async (checked: boolean) => {
@@ -131,12 +93,17 @@ export function SettingsPage() {
     updateSettings({ browserNotifications: granted });
   };
 
-  const deleteMetadata = () => {
-    clearHistory();
-    clearNotifications();
-    clearSessionMessages();
+  const deleteMetadata = async () => {
+    setDeletion('pending');
+    try {
+      await deleteAnalyses();
+      forgetAllAnalyses();
+      queryClient.removeQueries({ queryKey: ['account'] });
+      setDeletion('done');
+    } catch {
+      setDeletion('failed');
+    }
     setConfirmOpen(false);
-    setDeleted(true);
   };
 
   return (
@@ -144,9 +111,12 @@ export function SettingsPage() {
       <PageHeader title={t('settings.title')} subtitle={t('settings.subtitle')} />
 
       <div className="grid gap-6 lg:grid-cols-4">
-        <nav aria-label={t('settings.sections')} className="lg:sticky lg:top-28 lg:self-start">
+        <nav
+          aria-label={t('settings.sections')}
+          className="min-w-0 lg:sticky lg:top-28 lg:self-start"
+        >
           <ul className="flex gap-2 overflow-x-auto lg:flex-col">
-            {SECTIONS.map((id) => (
+            {sections.map((id) => (
               <li key={id}>
                 <button
                   type="button"
@@ -163,80 +133,28 @@ export function SettingsPage() {
           </ul>
         </nav>
 
-        <div className="space-y-6 lg:col-span-3">
+        <div className="min-w-0 space-y-6 lg:col-span-3">
           <SectionCard
             id="profile"
             icon={UserRound}
             title={t('settings.profile.title')}
             subtitle={t('settings.profile.subtitle')}
           >
-            <form noValidate onSubmit={saveProfile} className="space-y-5">
-              <div className="grid gap-5 md:grid-cols-2">
-                <div>
-                  <label htmlFor="profile-name" className={labelClass}>
-                    {t('settings.profile.name')}
-                  </label>
-                  <input
-                    id="profile-name"
-                    value={name}
-                    onChange={(event) => {
-                      setName(event.target.value);
-                      setProfileStatus(null);
-                    }}
-                    autoComplete="name"
-                    maxLength={80}
-                    className={input}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="profile-email" className={labelClass}>
-                    {t('settings.profile.email')}
-                  </label>
-                  <input
-                    id="profile-email"
-                    type="email"
-                    value={email}
-                    onChange={(event) => {
-                      setEmail(event.target.value);
-                      setProfileStatus(null);
-                    }}
-                    autoComplete="email"
-                    aria-invalid={profileStatus === 'invalid'}
-                    aria-describedby="profile-status"
-                    className={input}
-                  />
-                </div>
-              </div>
-              <div>
-                <label htmlFor="profile-type" className={labelClass}>
-                  {t('settings.profile.type')}
-                </label>
-                <input
-                  id="profile-type"
-                  value={t('user.accountType')}
-                  readOnly
-                  className={`${input} bg-slate-50`}
-                />
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-slate-600">{t('settings.profile.localNote')}</p>
-                <button type="submit" className={btnPrimary}>
-                  {t('settings.profile.save')}
-                </button>
-              </div>
-              <p
-                id="profile-status"
-                role="status"
-                className={`text-sm font-medium ${profileStatus === 'invalid' ? 'text-red-700' : 'text-green-800'}`}
-              >
-                {profileStatus === 'saved'
-                  ? t('settings.profile.saved')
-                  : profileStatus === 'invalid'
-                    ? t('settings.profile.invalidEmail')
-                    : ''}
-              </p>
-            </form>
+            <AccountRequired reason={t('settings.profile.guest')}>
+              {user && <ProfileForm key={user.id} user={user} />}
+            </AccountRequired>
           </SectionCard>
+
+          {user && (
+            <SectionCard
+              id="security"
+              icon={KeyRound}
+              title={t('settings.security.title')}
+              subtitle={t('settings.security.subtitle')}
+            >
+              <SecuritySettings user={user} />
+            </SectionCard>
+          )}
 
           <SectionCard
             id="notifications"
@@ -321,16 +239,25 @@ export function SettingsPage() {
               </Link>
             </div>
             <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-red-200 bg-red-50 p-5">
-              <div>
+              <div className="min-w-0 flex-1 basis-64">
                 <p className="font-semibold text-red-950">{t('settings.privacy.deleteTitle')}</p>
-                <p className="text-sm text-red-900">{t('settings.privacy.deleteText')}</p>
+                <p className="text-sm text-red-900">
+                  {t(user ? 'settings.privacy.deleteTextAccount' : 'settings.privacy.deleteText')}
+                </p>
               </div>
               <button type="button" onClick={() => setConfirmOpen(true)} className={btnDanger}>
                 {t('settings.privacy.delete')}
               </button>
             </div>
-            <p role="status" className="mt-3 text-sm font-medium text-green-800">
-              {deleted ? t('settings.privacy.deleted') : ''}
+            <p
+              role="status"
+              className={`mt-3 text-sm font-medium ${deletion === 'failed' ? 'text-red-700' : 'text-green-800'}`}
+            >
+              {deletion === 'done'
+                ? t('settings.privacy.deleted')
+                : deletion === 'failed'
+                  ? t('settings.privacy.deleteFailed')
+                  : ''}
             </p>
           </SectionCard>
 
@@ -389,7 +316,12 @@ export function SettingsPage() {
             <button type="button" onClick={() => setConfirmOpen(false)} className={btnSecondary}>
               {t('common.cancel')}
             </button>
-            <button type="button" onClick={deleteMetadata} className={btnDanger}>
+            <button
+              type="button"
+              onClick={() => void deleteMetadata()}
+              disabled={deletion === 'pending'}
+              className={btnDanger}
+            >
               {t('settings.privacy.confirm')}
             </button>
           </div>

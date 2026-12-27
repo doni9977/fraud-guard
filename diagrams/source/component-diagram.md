@@ -1,6 +1,6 @@
 # Component Diagram
 
-Purpose: shows the deployable parts of the platform, their main internal components and the protocols between them. Elements marked *(Could)* are deferred.
+Purpose: shows the deployable parts of the platform, their main internal components and the protocols between them.
 
 ```mermaid
 ---
@@ -14,11 +14,13 @@ flowchart TB
             input[Message input]
             result[Result view]
             history[History view]
+            account["Account pages<br/>sign-in, profile, sources,<br/>administrator dashboard"]
             apidocs[API docs page]
-            apiclient[API client]
+            apiclient["API client<br/>access token in memory"]
             input --> apiclient
             result --> apiclient
             history --> apiclient
+            account --> apiclient
         end
         tgbot["Telegram bot adapter<br/>webhook handler, reply formatter"]
         smsapp["Android SMS app<br/>SMS listener, user consent, notifications"]
@@ -28,16 +30,21 @@ flowchart TB
         router[HTTP router]
         ratelimit[Rate limiter]
         apikey[API key check<br/>for channel adapters]
+        access["Access check<br/>JWT, open session, role"]
         analyzeh["Analyze handler<br/>POST /api/v1/analyze"]
         ingesth["Ingest handler<br/>POST /api/v1/messages/ingest<br/>idempotency by source + message_id"]
-        historyh["History handler<br/>GET /api/v1/analyses"]
+        historyh["History handler<br/>/api/v1/analyses, /feedback, /stats"]
+        authh["Sign-in handler<br/>/api/v1/auth<br/>Argon2id, JWT, refresh cookie"]
+        accounth["Account handler<br/>/api/v1/users/me, /connections, /admin"]
         mlclient["ML client<br/>timeout 3 s, 1 retry"]
         policy["Risk policy<br/>thresholds 0.30 / 0.70 -> Safe / Suspicious / Fraudulent<br/>warning and safety advice"]
         repo[Repository]
         router --> ratelimit
         ratelimit --> analyzeh
         ratelimit --> historyh
-        router --> apikey --> ingesth
+        ratelimit --> authh
+        ratelimit --> access --> accounth
+        ratelimit --> apikey --> ingesth
         analyzeh --> mlclient
         ingesth --> mlclient
         analyzeh --> policy
@@ -45,6 +52,8 @@ flowchart TB
         analyzeh --> repo
         ingesth --> repo
         historyh --> repo
+        authh --> repo
+        accounth --> repo
     end
 
     subgraph ml["ML service | Python + FastAPI"]
@@ -63,8 +72,11 @@ flowchart TB
         analyses[(analyses)]
         models[(model_versions)]
         channels[(channel_connections)]
-        feedback[("feedback (Could)")]
+        feedback[(feedback)]
+        users[("users, user_sessions,<br/>refresh_tokens, password_resets")]
     end
+
+    smtp["Mail server<br/>password recovery"]
 
     apiclient -->|"REST / JSON, HTTPS"| router
     tgbot -->|"REST / JSON, HTTPS + API key"| router
@@ -73,14 +85,13 @@ flowchart TB
     repo -->|SQL / TLS| analyses
     repo --> models
     repo --> channels
-    repo -.-> feedback
-
-    classDef could stroke-dasharray:5 4,color:#4b5563
-    class feedback could
+    repo --> feedback
+    repo --> users
+    authh -->|SMTP / TLS| smtp
 ```
 
-**Responsibilities.** The ML service only returns the fraud probability, the indicators and the model version. The Go backend owns the business rules: it maps the probability to a risk level with thresholds fixed on the validation split, builds the warning, stores the result and enforces rate limits and API keys. This keeps the thresholds in one place for all channels.
+**Responsibilities.** The ML service only returns the fraud probability, the indicators and the model version. The Go backend owns the business rules: it maps the probability to a risk level with thresholds fixed on the validation split, builds the warning, stores the result and enforces rate limits, API keys and access rights. This keeps the thresholds in one place for all channels.
 
-**Alternatives.** A single Python service (FastAPI for both API and model) was considered; it was rejected because the Go service handles concurrency and the API contract separately from model reloads (see `docs/technology-comparison.md`). gRPC between Go and Python was rejected for Phase 1 in favour of REST/JSON, which is easier to test.
+**Alternatives.** A single Python service (FastAPI for both API and model) was considered; it was rejected because the Go service handles concurrency and the API contract separately from model reloads (see `docs/technology-comparison.md`). gRPC between Go and Python was rejected for Phase 1 in favour of REST/JSON, which is easier to test. The options for accounts are compared in ADR-006.
 
-**Limitations.** Web analysis does not require an account in the MVP; history is kept per browser session. User accounts (FR-6) are deferred.
+**Access.** Analysis, history and reports work without an account: they then belong to the browser session (`X-Session-ID`). After sign-in they belong to the account. The profile, connected sources and the administrator dashboard always need the access token.

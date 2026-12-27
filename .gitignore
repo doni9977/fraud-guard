@@ -145,6 +145,8 @@ htmlcov/
 */.ipynb_checkpoints/*
 data/raw/
 data/processed/
+src/ml/data/raw/
+src/ml/data/processed/
 
 # Large Model Weights and Binaries (> 50MB)
 *.pkl
@@ -198,3 +200,8 @@ scratch/
 ~$*.docx
 ~$*.xlsx
 ~$*.pptx
+
+# ML service: only the current released model is committed (small, needed for deployment)
+!src/ml/artifacts/model.joblib
+src/ml/.venv/
+src/ml/artifacts-train.log

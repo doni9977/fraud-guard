@@ -11,7 +11,7 @@ This document outlines the testing strategy, evaluation metrics, and acceptance 
 | RQ2 | How well does the model generalise to fraud messages from an independent source? | Recall on the external Smishtank set (D3) is lower than on the test split, but not by more than 10 percentage points. | Recall on D3 compared with recall on the test split; error analysis of missed messages. |
 | RQ3 | Do the explanation indicators help users understand why a message was flagged? | At least 4 of 5 usability-test participants correctly state the main reason for a Fraudulent result using only the indicators shown. | Share of participants giving the correct reason in task 2 of the usability test (section 4.1). |
 
-The baselines, metrics and procedure are defined in sections 2.3–2.6; the data sources and labelling are defined in `docs/dataset-plan.md`. RQ1 and RQ2 are answered on English data; Russian and Kazakh (FR-9) are outside these questions.
+The baselines, metrics and procedure are defined in sections 2.3–2.6; the data sources and labelling are defined in `docs/dataset-plan.md`. RQ1 and RQ2 are answered on English data; Russian and Kazakh (FR-09) are outside these questions.
 
 ## 2. ML Model Evaluation
 
@@ -22,7 +22,7 @@ The baselines, metrics and procedure are defined in sections 2.3–2.6; the data
 - The test split is used only once, for the final comparison of models
 
 ### 2.2 Labels and the three risk classes
-Public datasets are mostly binary (spam/fraud vs. legitimate). The model is therefore trained as a binary classifier that outputs the fraud probability *P*. The three classes from FR-2 are derived from *P*:
+Public datasets are mostly binary (spam/fraud vs. legitimate). The model is therefore trained as a binary classifier that outputs the fraud probability *P*. The three classes from FR-02 are derived from *P*:
 - *P* < 0.30 → Safe
 - 0.30 ≤ *P* < 0.70 → Suspicious
 - *P* ≥ 0.70 → Fraudulent
@@ -112,10 +112,11 @@ Load tests run against the deployed staging environment (Render free tier for ba
 ## 7. Acceptance Criteria Summary
 | Component | Criterion | Status |
 |---|---|---|
-| ML Model | Macro F1-score ≥ 0.85 on the test split; better than both baselines | Pending |
-| API | p95 latency ≤ 2s, ≥100 concurrent users | Pending |
+| ML Model | Macro F1-score ≥ 0.85 on the test split; better than both baselines | Partly met: F1 0.9769; better than the keyword rules, difference from Naive Bayes not significant (`src/ml/README.md`) |
+| API | p95 latency ≤ 2s, ≥100 concurrent users | Preliminary, one computer, 27 Dec 2026: 100 users for 20 s, 152 requests/s, 0 errors, p95 171 ms. Staging test pending |
 | Frontend | SUS score ≥ 70, 100% task completion | Pending |
 | Integration | All E2E scenarios pass | Pending |
+| Accounts | Passwords stored only as hashes; expired, forged and closed sessions refused; nobody sees the data of someone else (AT-19) | Met in automated tests, 27 Dec 2026 |
 | Channel adapters | Telegram bot and Android SMS app each pass the ingestion test, including duplicate delivery and ML timeout; the test adapter flow passes in CI | Pending |
 | Notifications | High-risk messages produce a clear warning; original messages are never deleted or blocked | Pending |
 | Security | 0 critical/high vulnerabilities | Pending |

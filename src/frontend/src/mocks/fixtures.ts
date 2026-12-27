@@ -93,7 +93,7 @@ export function buildMockAnalysis(message: string): Analysis {
 
 export const EXAMPLE_MESSAGES: Record<Classification, string> = {
   safe: 'Hi! The meeting is moved to 3 pm tomorrow in room 204. See you there.',
-  suspicious: 'Urgent: please call your bank support team today about a recent payment.',
+  suspicious: 'Your parcel is waiting. Please reply within 24 hours to confirm your address.',
   fraudulent:
     'Your account will be blocked today. Confirm your verification code at http://suspicious-link.example',
 };

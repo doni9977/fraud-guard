@@ -6,10 +6,10 @@ Status: **prepared, interviews scheduled**. This guide is used for 3–5 semi-st
 
 | ID | Assumption (not yet verified) | Related requirement | Questions |
 |---|---|---|---|
-| A1 | People check suspicious messages themselves and would use an external tool before acting | FR-1, web-first MVP | Q4–Q7 |
-| A2 | A short explanation (indicators) increases trust in the result more than a bare label | FR-3 | Q8–Q10 |
+| A1 | People check suspicious messages themselves and would use an external tool before acting | FR-01, web-first MVP | Q4–Q7 |
+| A2 | A short explanation (indicators) increases trust in the result more than a bare label | FR-03 | Q8–Q10 |
 | A3 | Users accept forwarding a message to a Telegram bot or giving an app access to SMS | FR-11, Android SMS app | Q11–Q13 |
-| A4 | Users accept that a message hash and a masked preview are stored, but not the full text | NFR-6 | Q14–Q15 |
+| A4 | Users accept that a message hash and a masked preview are stored, but not the full text | NFR-06 | Q14–Q15 |
 | A5 | IT support staff and small businesses would use the tool to triage reported messages | Target users | Q16–Q18 (only for the IT / business respondent) |
 
 ## 2. Respondents
@@ -67,7 +67,7 @@ Questions are asked in Russian (or Kazakh); the English line is the meaning used
 
 ### Block F — Only for P4 (IT support) and P5 (business) (3 min)
 - **Q16.** Как сотрудники сейчас сообщают вам о подозрительных сообщениях и как вы их проверяете? — *Current triage process (A5).*
-- **Q17.** Пригодился бы вам общий сервис или API для быстрой проверки? Что в нём обязательно должно быть? — *Organisational need, API (FR-5).*
+- **Q17.** Пригодился бы вам общий сервис или API для быстрой проверки? Что в нём обязательно должно быть? — *Organisational need, API (FR-05).*
 - **Q18.** Что мешает внедрить такой инструмент у вас (политика, доверие, деньги)? — *Adoption barriers.*
 
 ### Closing (1 min)

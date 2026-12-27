@@ -1,8 +1,8 @@
 import {
+  ChartColumn,
   Code2,
   History,
   LayoutGrid,
-  MoreHorizontal,
   Plug,
   Search,
   Settings,
@@ -13,7 +13,8 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
 import { USE_MOCK } from '../../config';
-import { initials, useSettings } from '../../lib/settings';
+import { useAuth } from '../../lib/auth';
+import { AccountMenu } from '../account/AccountMenu';
 import { focusRing, iconButton } from '../ui/styles';
 
 interface NavItem {
@@ -47,11 +48,18 @@ const NAV: NavItem[] = [
   },
 ];
 
+const ADMIN: NavItem = {
+  to: '/admin',
+  labelKey: 'nav.admin',
+  icon: ChartColumn,
+  match: (p) => p.startsWith('/admin'),
+};
+
 export function Logo() {
   const { t } = useTranslation();
   return (
     <Link to="/" className={`flex items-center gap-3 rounded-lg ${focusRing}`}>
-      <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-blue-700 text-white shadow-md shadow-blue-700/30">
+      <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-700 text-white shadow-md shadow-blue-700/30">
         <ShieldCheck aria-hidden="true" className="h-6 w-6" />
       </span>
       <span>
@@ -74,8 +82,8 @@ interface SidebarProps {
 export function Sidebar({ open, onClose }: SidebarProps) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
-  const settings = useSettings();
-  const name = settings.profile.name.trim() || t('user.defaultName');
+  const { user } = useAuth();
+  const items = user?.role === 'admin' ? [...NAV, ADMIN] : NAV;
 
   return (
     <>
@@ -108,7 +116,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             {t('nav.workspace')}
           </p>
           <ul className="space-y-1">
-            {NAV.map((item) => {
+            {items.map((item) => {
               const active = item.match(pathname);
               const Icon = item.icon;
               return (
@@ -150,27 +158,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             />
             {USE_MOCK ? t('app.demoMode') : t('app.apiMode')}
           </div>
-          <div className="flex items-center gap-3 px-1">
-            <span
-              aria-hidden="true"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-blue-100 text-sm font-bold text-blue-700"
-            >
-              {initials(settings.profile.name, 'FG')}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p data-testid="sidebar-user-name" className="truncate font-semibold text-slate-900">
-                {name}
-              </p>
-              <p className="truncate text-sm text-slate-600">{t('user.accountType')}</p>
-            </div>
-            <Link
-              to="/settings"
-              aria-label={t('user.openSettings')}
-              className={`inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 ${focusRing}`}
-            >
-              <MoreHorizontal aria-hidden="true" className="h-5 w-5" />
-            </Link>
-          </div>
+          <AccountMenu />
         </div>
       </aside>
     </>

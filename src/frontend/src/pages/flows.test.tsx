@@ -2,41 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
-import type { Analysis } from '../api/types';
-import { addToHistory, historyStore, type HistoryEntry } from '../lib/history';
+import type { StoredAnalysis } from '../api/types';
+import { addToHistory, historyStore } from '../lib/history';
 import { clearSessionMessages } from '../lib/session';
 import { settingsStore } from '../lib/settings';
 import { EXAMPLE_MESSAGES } from '../mocks/fixtures';
 import { renderApp } from '../test/render';
 import { server } from '../test/server';
+import { historyEntry as entry } from '../test/session';
 
 const FRAUD = EXAMPLE_MESSAGES.fraudulent;
 const SAFE = EXAMPLE_MESSAGES.safe;
-
-function entry(id: string, overrides: Partial<HistoryEntry> = {}): HistoryEntry {
-  const analysis: Analysis = {
-    id,
-    classification: 'safe',
-    confidence: 0.9,
-    risk_level: 'low',
-    indicators: [],
-    warning: { show: false, title: '', text: '' },
-    source: 'web',
-    model_version: 'test',
-    processing_time_ms: 100,
-  };
-  return {
-    id,
-    createdAt: new Date().toISOString(),
-    preview: `Preview ${id}`,
-    classification: 'safe',
-    confidence: 0.9,
-    source: 'web',
-    language: 'en',
-    analysis,
-    ...overrides,
-  };
-}
 
 async function analyzeOnAnalyzePage(user: UserEvent, text: string, consent = true) {
   fireEvent.change(screen.getByLabelText('Message content'), { target: { value: text } });
@@ -69,16 +45,17 @@ describe('Overview', () => {
     ).toBeInTheDocument();
   });
 
-  it('counts analyses of the current month in the statistics', () => {
+  it('shows the risk and not the confidence: 90 % and 100 % - 70 % give 60 % on average', () => {
     addToHistory(entry('a', { classification: 'fraudulent', confidence: 0.9 }));
     addToHistory(entry('b', { classification: 'safe', confidence: 0.7 }));
     renderApp('/');
-    expect(screen.getByText('80.0%')).toBeInTheDocument();
+    expect(screen.getByText('60%')).toBeInTheDocument();
+    expect(screen.getByText('30%')).toBeInTheDocument();
     expect(screen.getAllByText('Preview a').length).toBeGreaterThan(0);
   });
 });
 
-describe('Analyze message (FR-1, FR-2, FR-3, FR-12)', () => {
+describe('Analyze message (FR-01, FR-02, FR-03, FR-12)', () => {
   it('requires a message and then the consent checkbox', async () => {
     const user = userEvent.setup();
     renderApp('/analyze');
@@ -136,7 +113,7 @@ describe('Analyze message (FR-1, FR-2, FR-3, FR-12)', () => {
         name: 'This message has a high probability of being fraudulent.',
       }),
     ).toBeInTheDocument();
-    expect(screen.getAllByText('97%')).toHaveLength(2);
+    expect(screen.getAllByText('97%')).toHaveLength(3); // the risk, its mark on the scale, the confidence
     expect(screen.getByRole('meter', { name: 'Risk scale' })).toHaveAttribute(
       'aria-valuenow',
       '97',
@@ -168,6 +145,8 @@ describe('Analyze message (FR-1, FR-2, FR-3, FR-12)', () => {
         name: 'No strong signs of fraud were found.',
       }),
     ).toBeInTheDocument();
+    expect(screen.getByText('Risk of fraud').parentElement).toHaveTextContent('5%');
+    expect(screen.getByText('Model confidence in the class').nextSibling).toHaveTextContent('95%');
     expect(screen.getByText(/No suspicious indicators were found/)).toBeInTheDocument();
     expect(
       screen.queryByText('Do not open links or share personal information.'),
@@ -191,15 +170,15 @@ describe('Analyze message (FR-1, FR-2, FR-3, FR-12)', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows a not-found message for an unknown result id', () => {
+  it('shows a not-found message for an unknown result id', async () => {
     renderApp('/result/unknown');
     expect(
-      screen.getByText('This analysis was not found. It may have been deleted.'),
+      await screen.findByText('This analysis was not found. It may have been deleted.'),
     ).toBeInTheDocument();
   });
 });
 
-describe('History (FR-4, NFR-6)', () => {
+describe('History (FR-04, NFR-06)', () => {
   it('lists an analysis, never stores the full text, filters and reopens it', async () => {
     const user = userEvent.setup();
     renderApp('/analyze');
@@ -239,9 +218,56 @@ describe('History (FR-4, NFR-6)', () => {
     expect(screen.getByText('Parcel delivery update')).toBeInTheDocument();
     expect(screen.queryByText('Bank card blocked')).not.toBeInTheDocument();
   });
+
+  it('deletes one analysis on the server and in the browser', async () => {
+    addToHistory(entry('keep'));
+    addToHistory(entry('drop'));
+    const deleted: string[] = [];
+    server.use(
+      http.delete('*/api/v1/analyses/:id', ({ params }) => {
+        deleted.push(String(params.id));
+        return HttpResponse.json({ deleted: 1 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderApp('/history');
+    await user.click(screen.getByRole('button', { name: 'Delete: Preview drop' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(screen.queryByText('Preview drop')).not.toBeInTheDocument());
+    expect(screen.getByText('Preview keep')).toBeInTheDocument();
+    expect(deleted).toEqual(['drop']);
+  });
+
+  it('removes the local copy of an analysis that the server no longer has', async () => {
+    addToHistory(entry('gone'));
+    server.use(
+      http.delete('*/api/v1/analyses/:id', () =>
+        HttpResponse.json({ error: 'analysis_not_found' }, { status: 404 }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderApp('/result/gone');
+    await user.click(screen.getByRole('button', { name: 'Delete this analysis' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+    expect(await screen.findByRole('heading', { name: 'Analysis History' })).toBeInTheDocument();
+    expect(historyStore.get()).toHaveLength(0);
+  });
+
+  it('keeps the analysis when the server could not delete it', async () => {
+    addToHistory(entry('x'));
+    server.use(http.delete('*/api/v1/analyses/:id', () => HttpResponse.error()));
+    const user = userEvent.setup();
+    renderApp('/history');
+    await user.click(screen.getByRole('button', { name: 'Delete: Preview x' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+    expect(
+      await screen.findByText('Could not reach the server. Check your connection.'),
+    ).toBeInTheDocument();
+    expect(historyStore.get()).toHaveLength(1);
+  });
 });
 
-describe('Report incorrect result (FR-7)', () => {
+describe('Report incorrect result (FR-07)', () => {
   it('sends the chosen class and closes with Escape', async () => {
     const user = userEvent.setup();
     renderApp('/analyze');
@@ -283,11 +309,82 @@ describe('Notifications', () => {
   });
 });
 
+describe('Backend integration', () => {
+  const stored = (over: Partial<StoredAnalysis> = {}): StoredAnalysis => ({
+    ...entry('srv').analysis,
+    created_at: '2026-12-01T10:00:00Z',
+    preview: 'Code #### from [link]',
+    ...over,
+  });
+
+  it('shows the server history of this browser and keeps local previews', async () => {
+    addToHistory(entry('known', { preview: 'Local preview' }));
+    const sessions: (string | null)[] = [];
+    server.use(
+      http.get('*/api/v1/analyses', ({ request }) => {
+        sessions.push(request.headers.get('X-Session-ID'));
+        return HttpResponse.json({
+          items: [stored(), stored({ id: 'known', preview: 'Masked preview' })],
+          total: 2,
+        });
+      }),
+    );
+    renderApp('/history');
+    expect(await screen.findByText('Code #### from [link]')).toBeInTheDocument();
+    expect(screen.getByText('Local preview')).toBeInTheDocument();
+    expect(screen.queryByText('Masked preview')).not.toBeInTheDocument();
+    expect(sessions[0]).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('shows the terms of the model and the notice about an unsupported language', async () => {
+    server.use(
+      http.get('*/api/v1/analyses', () =>
+        HttpResponse.json({
+          items: [
+            stored({
+              classification: 'suspicious',
+              top_terms: [{ term: 'verify account', weight: 0.414 }],
+              language_supported: false,
+            }),
+          ],
+          total: 1,
+        }),
+      ),
+    );
+    renderApp('/result/srv');
+    expect(await screen.findByText('verify account')).toBeInTheDocument();
+    expect(screen.getByText('+0.41')).toBeInTheDocument();
+    expect(screen.getByText('The model does not know this language yet')).toBeInTheDocument();
+    expect(screen.getByText('rules only')).toBeInTheDocument();
+  });
+
+  it('opens an analysis that is not in the local history by its address', async () => {
+    server.use(
+      http.get('*/api/v1/analyses/:id', ({ params }) =>
+        HttpResponse.json(stored({ id: String(params.id), preview: 'An old one' })),
+      ),
+    );
+    renderApp('/result/old');
+    expect(await screen.findByText('An old one')).toBeInTheDocument();
+  });
+
+  it('keeps the local history when the server could not delete the data', async () => {
+    addToHistory(entry('x'));
+    server.use(http.delete('*/api/v1/analyses', () => HttpResponse.json({}, { status: 500 })));
+    const user = userEvent.setup();
+    renderApp('/settings');
+    await user.click(screen.getByRole('button', { name: 'Delete metadata' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+    expect(await screen.findByText(/The data could not be deleted/)).toBeInTheDocument();
+    expect(historyStore.get()).toHaveLength(1);
+  });
+});
+
 describe('Interface language', () => {
   it('switches to Russian from the top bar', async () => {
     const user = userEvent.setup();
     renderApp('/');
-    await user.click(screen.getByRole('button', { name: 'Interface language' }));
+    await user.click(screen.getByRole('button', { name: 'Interface language: EN' }));
     await user.click(screen.getByRole('menuitemradio', { name: /Русский/ }));
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Обзор безопасности сообщений' }),
@@ -306,31 +403,14 @@ describe('Interface language', () => {
 });
 
 describe('Settings & privacy', () => {
-  it('saves the profile and shows the name in the sidebar', async () => {
-    const user = userEvent.setup();
-    renderApp('/settings');
-    await user.type(screen.getByLabelText('Full name'), 'Test Student');
-    await user.click(screen.getByRole('button', { name: 'Save changes' }));
-    expect(screen.getByText('Changes saved.')).toBeInTheDocument();
-    expect(screen.getByTestId('sidebar-user-name')).toHaveTextContent('Test Student');
-  });
-
-  it('rejects an invalid email', async () => {
-    const user = userEvent.setup();
-    renderApp('/settings');
-    await user.type(screen.getByLabelText('Email address'), 'not-an-email');
-    await user.click(screen.getByRole('button', { name: 'Save changes' }));
-    expect(screen.getByText('Enter a valid email address.')).toBeInTheDocument();
-  });
-
   it('deletes all analysis metadata after confirmation', async () => {
     addToHistory(entry('x'));
     const user = userEvent.setup();
     renderApp('/settings');
     await user.click(screen.getByRole('button', { name: 'Delete metadata' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }));
+    expect(await screen.findByText('All analysis metadata was deleted.')).toBeInTheDocument();
     expect(historyStore.get()).toHaveLength(0);
-    expect(screen.getByText('All analysis metadata was deleted.')).toBeInTheDocument();
   });
 });
 

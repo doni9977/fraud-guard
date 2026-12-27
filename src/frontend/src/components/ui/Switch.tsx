@@ -16,7 +16,8 @@ export function Switch({ checked, onChange, label, disabled = false }: SwitchPro
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition disabled:cursor-not-allowed disabled:opacity-50 ${focusRing} ${
+      // "before" makes the touch target 48 px high (NFR-07).
+      className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition before:absolute before:-inset-2 disabled:cursor-not-allowed disabled:opacity-50 ${focusRing} ${
         checked ? 'bg-blue-700' : 'bg-slate-300'
       }`}
     >

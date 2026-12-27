@@ -33,6 +33,8 @@ flowchart LR
         pg[("Managed PostgreSQL<br/>TLS, daily backup per plan")]
     end
 
+    smtp["Mail server<br/>password recovery"]
+
     subgraph ci["GitHub"]
         repo["Repository<br/>main branch, tags"]
         actions["GitHub Actions<br/>lint, tests, image build"]
@@ -46,14 +48,15 @@ flowchart LR
     phone -->|"HTTPS REST + API key"| api
     api -->|"HTTP, private hostname"| mlsvc
     api -->|"SQL over TLS, 5432"| pg
+    api -->|"SMTP over TLS"| smtp
 
     repo --> actions
     actions -.->|"deploy on merge to main"| render
     actions -.->|"deploy on merge to main"| vercel
 ```
 
-**Decisions.** The ML service has no public address; only the Go API can call it. Secrets (database URL, adapter API keys, Telegram bot token) are environment variables in Render and never stored in the repository. The model file is built into the ML image, so every deployed image has exactly one `model_version`.
+**Decisions.** The ML service has no public address; only the Go API can call it. Secrets (database URL, `JWT_SECRET`, mail password, adapter API keys, Telegram bot token) are environment variables in Render and never stored in the repository. The model file is built into the ML image, so every deployed image has exactly one `model_version`. The web application and the API are on one site, because the browser sends the sign-in cookie only then (ADR-006): two subdomains of one domain, or a Vercel rewrite of `/api/v1/*` to the Go API.
 
 **Alternatives.** A single VPS with Docker Compose was considered; managed hosting was chosen for automatic TLS and no server maintenance (see `docs/technology-comparison.md`). Docker Compose is still used for local development.
 
-**Limitations.** Free plans may stop idle services, so the first request after a pause can be slow (cold start). Cold start is measured separately from the latency target (NFR-1). The Android app is installed from an APK, not from Google Play.
+**Limitations.** Free plans may stop idle services, so the first request after a pause can be slow (cold start). Cold start is measured separately from the latency target (NFR-01). The Android app is installed from an APK, not from Google Play.

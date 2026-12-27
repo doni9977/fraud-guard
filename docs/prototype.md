@@ -18,7 +18,7 @@ The web workflow is the guaranteed core scenario. The Telegram bot and the Andro
 2. User pastes a suspicious message into the text input field
 3. User clicks the "Analyze" button
 4. System displays a loading indicator
-5. System shows the result: classification (Safe / Suspicious / Fraudulent), confidence score, and key indicators
+5. System shows the result: classification (Safe / Suspicious / Fraudulent), the risk in percent on a scale, the confidence score, and key indicators
 
 ### Scenario 2: View Analysis History
 1. User navigates to the "History" page
@@ -38,6 +38,12 @@ The web workflow is the guaranteed core scenario. The Telegram bot and the Andro
 5. For a high-risk result, the user receives a warning with reasons and safety advice
 
 Automated tests use a test adapter with the same ingestion contract, so the flow can be checked without a phone or a Telegram account.
+
+### Scenario 5: Create an Account and Connect a Source
+1. User opens "Create an account" and enters an e-mail address and a password; Scenarios 1–3 work without this step
+2. The history of this browser moves to the account and is available on every device where the user signs in
+3. On the "Connected Sources" page the user adds the Telegram bot or the SMS app and copies the API key, which is shown once
+4. Messages from the source appear in the history of the account
 
 ## 4. Wireframes
 
@@ -138,7 +144,20 @@ The numbers on the screens are demo values for the layout, not real statistics o
 
 ## 6. API Interface (for programmatic access)
 
-The examples below show the planned contract. The response values are illustrative, not model output.
+The full contract is `src/backend/internal/api/openapi.yaml`. The response values below are illustrative, not model output.
+
+The web form sends a random `X-Session-ID` (UUID) that links analyses to the history of the browser. After sign-in it also sends `Authorization: Bearer <access token>`, and the analyses belong to the account. `GET /api/v1/analyses` returns this history, `DELETE /api/v1/analyses` removes it.
+
+| Group | Endpoints (after `/api/v1`) |
+|---|---|
+| Messages | `POST /analyze`, `POST /messages/ingest`, `POST /feedback` |
+| History | `GET`, `DELETE /analyses`; `GET`, `DELETE /analyses/{id}`; `GET /stats` |
+| Accounts | `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `/auth/password/forgot`, `/auth/password/reset` |
+| Profile | `GET`, `PATCH /users/me`; `POST /users/me/password`, `/users/me/delete` |
+| Connected sources | `GET`, `POST /connections`; `PATCH`, `DELETE /connections/{id}` |
+| Administrator | `GET /admin/stats`, `GET /admin/feedback` |
+
+Every error has the form `{"error": "invalid_email", "message": "Enter a valid e-mail address."}`. A Postman collection with all endpoints is in [`docs/postman`](postman/README.md).
 
 ### Analyze a message from the web form
 ```json
@@ -168,11 +187,15 @@ Content-Type: application/json
     "title": "High-risk message detected",
     "text": "Do not open links or share personal information."
   },
+  "top_terms": [{"term": "gift", "weight": 0.41}],
   "source": "web",
+  "language_supported": true,
   "model_version": "baseline-0.1",
   "processing_time_ms": 120
 }
 ```
+
+`confidence` is the position on the risk scale, where the thresholds of the model version correspond to 0.30 and 0.70; for `safe` it is one minus the position. `language_supported` is `false` when the model was not trained on the language and only the indicator rules were used.
 
 ### Message from an external channel
 ```json
@@ -191,7 +214,7 @@ X-API-Key: <adapter key>
 
 The response has the same fields as `/api/v1/analyze`. Sending the same `source` and `message_id` again returns the existing analysis with `"duplicate": true` instead of creating a new one. `source` is `telegram` or `sms`.
 
-### Report an incorrect result (FR-7)
+### Report an incorrect result (FR-07)
 ```json
 POST /api/v1/feedback
 Content-Type: application/json
@@ -208,3 +231,28 @@ Content-Type: application/json
 ```
 
 `correct_label` is one of `safe`, `suspicious`, `fraudulent`. The comment is optional, up to 500 characters.
+
+### Sign in (FR-06)
+```json
+POST /api/v1/auth/login
+Content-Type: application/json
+
+{ "email": "user@example.com", "password": "<password>" }
+```
+
+```json
+{
+  "access_token": "eyJhbGciOiJIUzI1NiIs...",
+  "token_type": "Bearer",
+  "expires_in": 900,
+  "user": {
+    "id": "6f1c2b7e-0d4a-4f0e-9a58-2f8d1c3b5a70",
+    "email": "user@example.com",
+    "name": "Aigerim",
+    "role": "user",
+    "created_at": "2026-12-27T09:00:00Z"
+  }
+}
+```
+
+The answer also sets the `fg_refresh` cookie, which scripts in the page cannot read. `POST /api/v1/auth/refresh` exchanges it for a new access token. The design is explained in [ADR-006](adr/ADR-006-accounts-jwt-and-server-session.md).

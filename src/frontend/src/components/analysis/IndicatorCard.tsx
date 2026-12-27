@@ -1,4 +1,14 @@
-import { AlertTriangle, Gift, Info, Link2, Lock, UserRound, type LucideIcon } from 'lucide-react';
+import {
+  AlertTriangle,
+  Banknote,
+  Gift,
+  Info,
+  Link2,
+  Lock,
+  Phone,
+  UserRound,
+  type LucideIcon,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Indicator } from '../../api/types';
 
@@ -8,6 +18,8 @@ const ICONS: Record<string, LucideIcon> = {
   sensitive_info: Lock,
   impersonation: UserRound,
   reward_or_prize: Gift,
+  payment_request: Banknote,
+  contact_number: Phone,
 };
 
 const TONE = {

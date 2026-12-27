@@ -219,7 +219,7 @@ The matrix summarises the assessment of the five existing systems. The last colu
 | **9. User-Friendly Web Interface** | Partial | No | Partial | Yes | No | Yes |
 | **10. Support for Multiple Message Types** | No | Partial | Partial | Yes | Partial | Partial |
 
-For the proposed solution, values are targets, not results. C4 is "No (deferred)" because Russian/Kazakh support (FR-9, Could) is outside the MVP after the scope reduction. C10 is partial because the platform accepts message text from the web form, the Telegram bot and an Android SMS app, but not e-mail files, images or QR codes.
+For the proposed solution, values are targets, not results. C4 is "No (deferred)" because Russian/Kazakh support (FR-09, Could) is outside the MVP after the scope reduction. C10 is partial because the platform accepts message text from the web form, the Telegram bot and an Android SMS app, but not e-mail files, images or QR codes.
 
 ### Summary Scorecard
 
@@ -270,7 +270,7 @@ URL reputation services cannot help when a message has no link at all. Typical e
 Text-based tools such as Google Messages Scam Detection and Scamio address this problem, which confirms that analysing message text is the right direction.
 
 ### 5.2. Regional and language context
-None of the reviewed tools documents support for Kazakh, and Google Messages Scam Detection was launched for English only [2]. Scam messages in Kazakhstan are often written in Russian, in Kazakh or in a mix of both, and impersonate local banks, delivery services or government services. These observations are preliminary assumptions and are checked in the relevance study (user survey); the first version of the model is trained on English data, and Russian and Kazakh support is planned as FR-9.
+None of the reviewed tools documents support for Kazakh, and Google Messages Scam Detection was launched for English only [2]. Scam messages in Kazakhstan are often written in Russian, in Kazakh or in a mix of both, and impersonate local banks, delivery services or government services. These observations are preliminary assumptions and are checked in the relevance study (user survey); the first version of the model is trained on English data, and Russian and Kazakh support is planned as FR-09.
 
 ### 5.3. Black-box results
 Most tools return a verdict or a warning without reasons. SpamAssassin does list the triggered rules (`BAYES_99`, `URIBL_BLACK`), but these names mean nothing to an ordinary user. A user who understands *why* a message is dangerous is better prepared for the next attempt.
@@ -333,7 +333,7 @@ A linear model on TF-IDF features shows which words and phrases influenced the d
 Unlike the closed text-scam assistants, the platform has a documented REST API, which is used by the channel adapters and can be used by other applications.
 
 #### 5. Kazakhstan context
-The first model is trained on English data. Russian and Kazakh support is a planned extension (FR-9) and is evaluated separately for each language.
+The first model is trained on English data. Russian and Kazakh support is a planned extension (FR-09) and is evaluated separately for each language.
 
 ---
 

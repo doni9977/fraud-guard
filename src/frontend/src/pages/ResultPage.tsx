@@ -1,17 +1,23 @@
 import { useState } from 'react';
-import { AlertTriangle, ChevronRight, Lock, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, ChevronRight, Info, Lock, ShieldCheck } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { getAnalysis } from '../api/analyses';
 import type { Classification } from '../api/types';
+import { DeleteAnalysisDialog } from '../components/analysis/DeleteAnalysisDialog';
 import { FeedbackDialog } from '../components/analysis/FeedbackDialog';
 import { HighlightedMessage } from '../components/analysis/HighlightedMessage';
 import { IndicatorCard } from '../components/analysis/IndicatorCard';
 import { ResultWarning } from '../components/analysis/ResultWarning';
 import { RiskBar } from '../components/analysis/RiskBar';
+import { TopTerms } from '../components/analysis/TopTerms';
 import { SourceLabel } from '../components/ui/SourceLabel';
 import { btnLink, btnPrimary, btnSecondary, card, eyebrow, pill } from '../components/ui/styles';
-import { formatDate, formatTime, percent, riskPosition } from '../lib/format';
-import { useHistory } from '../lib/history';
+import { useAuth } from '../lib/auth';
+import { errorText } from '../lib/errors';
+import { formatDate, formatNumber, formatTime, percent, riskPercent } from '../lib/format';
+import { toHistoryEntry, useHistory } from '../lib/history';
 import { getSessionMessage } from '../lib/session';
 
 const TONE: Record<Classification, { border: string; chip: string; text: string }> = {
@@ -31,16 +37,28 @@ const TONE: Record<Classification, { border: string; chip: string; text: string 
 export function ResultPage() {
   const { t, i18n } = useTranslation();
   const { id = '' } = useParams();
+  const navigate = useNavigate();
+  const { user } = useAuth();
   const history = useHistory();
   const [reportOpen, setReportOpen] = useState(false);
-  const entry = history.find((e) => e.id === id);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const local = history.find((e) => e.id === id);
+  // The history keeps the last 50 analyses; an older one is opened by its address.
+  const remote = useQuery({
+    queryKey: ['analysis', user?.id, id],
+    queryFn: () => getAnalysis(id),
+    enabled: !local,
+  });
+  const entry = local ?? (remote.data && toHistoryEntry(remote.data));
   const locale = i18n.resolvedLanguage ?? 'en';
 
   if (!entry) {
     return (
       <div className={`${card} p-8`}>
         <h1 className="text-2xl font-semibold text-slate-900">{t('result.title')}</h1>
-        <p className="mt-2 text-slate-700">{t('result.notFound')}</p>
+        <p role="status" className="mt-2 text-slate-700">
+          {remote.isPending ? t('account.loading') : errorText(t, remote.error)}
+        </p>
         <Link to="/" className={`${btnLink} mt-4`}>
           {t('result.back')}
         </Link>
@@ -50,6 +68,7 @@ export function ResultPage() {
 
   const { analysis } = entry;
   const tone = TONE[analysis.classification];
+  const risk = riskPercent(analysis);
   const fullText = getSessionMessage(entry.id);
   const isSafe = analysis.classification === 'safe';
   const HeaderIcon = isSafe ? ShieldCheck : AlertTriangle;
@@ -60,7 +79,10 @@ export function ResultPage() {
         <nav aria-label={t('nav.breadcrumb')}>
           <ol className="flex items-center gap-2">
             <li>
-              <Link to="/" className="font-medium text-blue-700 hover:underline">
+              <Link
+                to="/"
+                className="-my-4 inline-block py-4 font-medium text-blue-700 hover:underline"
+              >
                 {t('nav.overview')}
               </Link>
             </li>
@@ -105,19 +127,27 @@ export function ResultPage() {
             </div>
           </div>
           <div className="text-right">
-            <p className="text-5xl font-bold tracking-tight text-slate-900">
-              {percent(analysis.confidence)}%
-            </p>
+            <p className="text-5xl font-bold tracking-tight text-slate-900">{risk}%</p>
             <p className={`font-semibold ${tone.text}`}>
               {t(`result.risk.${analysis.risk_level}`)}
             </p>
-            <p className="mt-1 text-sm text-slate-600">{t('result.confidence')}</p>
+            <p className="mt-1 text-sm text-slate-600">{t('result.fraudRisk')}</p>
           </div>
         </div>
-        <RiskBar position={riskPosition(analysis)} />
+        <RiskBar position={risk} />
       </section>
 
       <ResultWarning classification={analysis.classification} />
+
+      {analysis.language_supported === false && (
+        <div className="flex gap-4 rounded-2xl border border-sky-200 bg-sky-50 p-5 text-sky-950">
+          <Info aria-hidden="true" className="h-6 w-6 shrink-0" />
+          <div>
+            <p className="font-semibold">{t('result.unsupported.title')}</p>
+            <p className="mt-1 text-sm">{t('result.unsupported.text')}</p>
+          </div>
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
@@ -139,6 +169,9 @@ export function ResultPage() {
                   ))}
                 </ul>
               </>
+            )}
+            {!isSafe && analysis.top_terms && analysis.top_terms.length > 0 && (
+              <TopTerms terms={analysis.top_terms} />
             )}
           </section>
 
@@ -192,7 +225,7 @@ export function ResultPage() {
                 <dt className="text-slate-600">{t('result.summary.time')}</dt>
                 <dd className="font-semibold text-slate-900">
                   {t('result.summary.timeValue', {
-                    value: (analysis.processing_time_ms / 1000).toLocaleString(locale, {
+                    value: formatNumber(analysis.processing_time_ms / 1000, locale, {
                       maximumFractionDigits: 2,
                     }),
                   })}
@@ -201,6 +234,14 @@ export function ResultPage() {
               <div className="flex items-center justify-between gap-3 py-3">
                 <dt className="text-slate-600">{t('result.summary.model')}</dt>
                 <dd className="font-semibold text-slate-900">{analysis.model_version}</dd>
+              </div>
+              <div className="flex items-center justify-between gap-3 py-3">
+                <dt className="text-slate-600">{t('result.summary.confidence')}</dt>
+                <dd className="text-right font-semibold text-slate-900">
+                  {analysis.language_supported === false
+                    ? t('result.summary.rulesOnly')
+                    : `${percent(analysis.confidence)}%`}
+                </dd>
               </div>
             </dl>
           </section>
@@ -219,6 +260,13 @@ export function ResultPage() {
               <Link to="/history" className={`${btnLink} justify-center`}>
                 {t('result.actions.history')}
               </Link>
+              <button
+                type="button"
+                onClick={() => setDeleteOpen(true)}
+                className={`${btnLink} justify-center text-red-700 hover:text-red-900`}
+              >
+                {t('result.actions.delete')}
+              </button>
             </div>
           </section>
         </div>
@@ -231,6 +279,14 @@ export function ResultPage() {
 
       {reportOpen && (
         <FeedbackDialog analysisId={analysis.id} onClose={() => setReportOpen(false)} />
+      )}
+      {deleteOpen && (
+        <DeleteAnalysisDialog
+          id={entry.id}
+          preview={entry.preview}
+          onClose={() => setDeleteOpen(false)}
+          onDeleted={() => navigate('/history')}
+        />
       )}
     </div>
   );

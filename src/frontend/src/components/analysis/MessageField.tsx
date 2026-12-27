@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { formatNumber } from '../../lib/format';
 import { MAX_MESSAGE_LENGTH } from '../../lib/validation';
 import { focusRing, label as labelClass } from '../ui/styles';
 
@@ -14,7 +15,7 @@ export function MessageField({ id, value, onChange, error, rows = 6 }: MessageFi
   const { t, i18n } = useTranslation();
   const length = value.trim().length;
   const overLimit = length > MAX_MESSAGE_LENGTH;
-  const fmt = (n: number) => n.toLocaleString(i18n.resolvedLanguage);
+  const fmt = (n: number) => formatNumber(n, i18n.resolvedLanguage ?? 'en');
 
   return (
     <div>

@@ -3,7 +3,7 @@ import { AlertTriangle, Bell } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useDismiss } from '../../hooks/useDismiss';
-import { formatDate, formatTime, percent } from '../../lib/format';
+import { formatMoment, riskPercent } from '../../lib/format';
 import {
   markAllNotificationsRead,
   markNotificationRead,
@@ -90,11 +90,11 @@ export function NotificationsMenu() {
                       <span className="block text-sm text-slate-700">
                         {t('notifications.body', {
                           source: t(`source.${n.source}`),
-                          confidence: percent(n.confidence),
+                          risk: riskPercent(n),
                         })}
                       </span>
                       <span className="block text-xs text-slate-600">
-                        {formatDate(n.createdAt, locale)} · {formatTime(n.createdAt, locale)}
+                        {formatMoment(n.createdAt, locale)}
                       </span>
                     </span>
                     {!n.read && (
