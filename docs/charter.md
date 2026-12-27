@@ -23,7 +23,7 @@ Users receive phishing, smishing and social-engineering messages through SMS, me
 ## 3. Objectives (measurable)
 1. The binary fraud model reaches macro F1 >= 0.85 on the held-out test split; its probability is mapped to Safe / Suspicious / Fraudulent.
 2. Outperform the keyword-rule and Naive Bayes + TF-IDF baselines in F1 on the same split.
-3. Explain every result with the indicators actually detected in the message (or state that none were found), traceable to the input text (FR-3).
+3. Explain every result with the indicators actually detected in the message (or state that none were found), traceable to the input text (FR-03).
 4. Return the analysis result in <= 2 s at p95 for 100 concurrent users on the deployed staging environment.
 5. Provide a documented REST API (`/api/v1/analyze`, `/api/v1/messages/ingest`, `/api/v1/analyses`) and connect two channel adapters: a Telegram bot and an Android SMS app.
 6. Deploy backend, ML service and frontend with a CI pipeline running linting and tests on every pull request.
@@ -41,12 +41,12 @@ Details: `verification-plan.md`, section 1.1.
 
 ### 4.1 Scope after the team change (to be agreed with the supervisor)
 The project was planned for two developers. To keep it feasible for one developer:
-- **Kept:** Must FR-1, FR-2, FR-3; Should FR-4 (history), FR-5 (public API), FR-11 (ingestion), FR-12 (risk warning); all success criteria in section 6.
+- **Kept:** Must FR-01, FR-02, FR-03; Should FR-04 (history), FR-05 (public API), FR-11 (ingestion), FR-12 (risk warning); all success criteria in section 6.
 - **Channels:** both adapters are kept: a Telegram bot adapter and an Android SMS app (prototype, installed from an APK). The web flow is the guaranteed MVP and does not depend on them.
-- **Deferred (only if time remains):** Could FR-6 (accounts), FR-7 (feedback), FR-8 (dashboard), FR-9 (Russian/Kazakh), FR-10 (batch upload); DistilBERT comparison.
+- **Deferred (only if time remains):** Could FR-06 (accounts), FR-07 (feedback), FR-08 (dashboard), FR-09 (Russian/Kazakh), FR-10 (batch upload); DistilBERT comparison.
 
 ## 5. Agreed MVP
-Web flow: paste message -> ML classification (Safe / Suspicious / Fraudulent) -> confidence + detected indicators (or "none found") + safety advice -> saved in history. Must-have requirements FR-1, FR-2, FR-3 (see `requirements.md`).
+Web flow: paste message -> ML classification (Safe / Suspicious / Fraudulent) -> confidence + detected indicators (or "none found") + safety advice -> saved in history. Must-have requirements FR-01, FR-02, FR-03 (see `requirements.md`).
 
 ## 6. Success criteria
 Dataset and task definition: `dataset-plan.md`. See `verification-plan.md`. Summary: macro F1 >= 0.85, FPR <= 5%, p95 latency <= 2 s, >= 100 concurrent users, test coverage >= 70%, 5-participant usability test with all MVP tasks completed.

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildMockAnalysis, detectIndicators, EXAMPLE_MESSAGES } from './fixtures';
 
 describe('demo mock heuristic', () => {
-  it('maps each example to its class using the FR-2 thresholds', () => {
+  it('maps each example to its class using the FR-02 thresholds', () => {
     expect(buildMockAnalysis(EXAMPLE_MESSAGES.safe).classification).toBe('safe');
     expect(buildMockAnalysis(EXAMPLE_MESSAGES.suspicious).classification).toBe('suspicious');
     expect(buildMockAnalysis(EXAMPLE_MESSAGES.fraudulent).classification).toBe('fraudulent');

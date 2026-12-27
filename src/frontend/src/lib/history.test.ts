@@ -31,7 +31,7 @@ const entry = (id: string): HistoryEntry => ({
   analysis: analysis(id),
 });
 
-describe('history (FR-4, NFR-6)', () => {
+describe('history (FR-04, NFR-06)', () => {
   beforeEach(() => localStorage.clear());
 
   it('keeps at most 50 analyses, newest first', () => {

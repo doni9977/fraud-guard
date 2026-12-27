@@ -38,7 +38,7 @@ The model is a **binary classifier** that outputs the probability *P* that a mes
 
 Counts in this table are those published by the sources; they will be checked against the downloaded files.
 
-Russian and Kazakh data (FR-9, Could) are deferred; candidate sources and their problems are listed in `research-local/datasets-research.md`. Machine-translated data will not be used for validation or testing.
+Russian and Kazakh data (FR-09, Could) are deferred; candidate sources and their problems are listed in `research-local/datasets-research.md`. Machine-translated data will not be used for validation or testing.
 
 ## 3. Preparation procedure
 

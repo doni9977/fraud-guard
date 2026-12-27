@@ -78,7 +78,7 @@ describe('Overview', () => {
   });
 });
 
-describe('Analyze message (FR-1, FR-2, FR-3, FR-12)', () => {
+describe('Analyze message (FR-01, FR-02, FR-03, FR-12)', () => {
   it('requires a message and then the consent checkbox', async () => {
     const user = userEvent.setup();
     renderApp('/analyze');
@@ -199,7 +199,7 @@ describe('Analyze message (FR-1, FR-2, FR-3, FR-12)', () => {
   });
 });
 
-describe('History (FR-4, NFR-6)', () => {
+describe('History (FR-04, NFR-06)', () => {
   it('lists an analysis, never stores the full text, filters and reopens it', async () => {
     const user = userEvent.setup();
     renderApp('/analyze');
@@ -241,7 +241,7 @@ describe('History (FR-4, NFR-6)', () => {
   });
 });
 
-describe('Report incorrect result (FR-7)', () => {
+describe('Report incorrect result (FR-07)', () => {
   it('sends the chosen class and closes with Escape', async () => {
     const user = userEvent.setup();
     renderApp('/analyze');

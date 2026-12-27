@@ -83,4 +83,4 @@ flowchart TB
 
 **Alternatives.** A single Python service (FastAPI for both API and model) was considered; it was rejected because the Go service handles concurrency and the API contract separately from model reloads (see `docs/technology-comparison.md`). gRPC between Go and Python was rejected for Phase 1 in favour of REST/JSON, which is easier to test.
 
-**Limitations.** Web analysis does not require an account in the MVP; history is kept per browser session. User accounts (FR-6) are deferred.
+**Limitations.** Web analysis does not require an account in the MVP; history is kept per browser session. User accounts (FR-06) are deferred.

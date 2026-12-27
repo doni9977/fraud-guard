@@ -70,6 +70,6 @@ erDiagram
 
 **Constraints.** `UNIQUE (channel_connection_id, external_msg_id)` makes channel delivery idempotent; it is scoped to the connection because two phones may use the same SMS identifier. Every analysis references the model version that produced it, so stored results can be reproduced with the same thresholds.
 
-**Privacy (NFR-6).** The raw message text is not stored: only its SHA-256 hash and a short preview in which links, phone numbers and digits are masked. API keys are stored as hashes.
+**Privacy (NFR-06).** The raw message text is not stored: only its SHA-256 hash and a short preview in which links, phone numbers and digits are masked. API keys are stored as hashes.
 
 **Deferred.** `users` and the `user_id` columns belong to FR-6 (Could) and are not created yet; web history is linked to the browser session. The exported pictures in `diagrams/exports` show the design version of this diagram.

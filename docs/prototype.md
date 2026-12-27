@@ -197,7 +197,7 @@ X-API-Key: <adapter key>
 
 The response has the same fields as `/api/v1/analyze`. Sending the same `source` and `message_id` again returns the existing analysis with `"duplicate": true` instead of creating a new one. `source` is `telegram` or `sms`.
 
-### Report an incorrect result (FR-7)
+### Report an incorrect result (FR-07)
 ```json
 POST /api/v1/feedback
 Content-Type: application/json

@@ -279,7 +279,7 @@ The system architecture separates the high-performance Go API gateway from the P
 ### 8.4 Justification
 **Selected Alternative: Synchronous RESTful HTTP / JSON.**
 
-For Phase 1 of the diploma platform, Synchronous REST over HTTP/JSON is selected as the primary inter-service communication protocol. Given that end users expect immediate, real-time feedback upon submitting a suspicious message (target server-side processing time ≤ 2 s at p95, NFR-1), an asynchronous broker pattern introduces unnecessary architectural complexity, message queuing delay, and extra infrastructure dependencies (e.g., managing a Redis or RabbitMQ container within strict cloud hosting budgets).
+For Phase 1 of the diploma platform, Synchronous REST over HTTP/JSON is selected as the primary inter-service communication protocol. Given that end users expect immediate, real-time feedback upon submitting a suspicious message (target server-side processing time ≤ 2 s at p95, NFR-01), an asynchronous broker pattern introduces unnecessary architectural complexity, message queuing delay, and extra infrastructure dependencies (e.g., managing a Redis or RabbitMQ container within strict cloud hosting budgets).
 
 Between REST and gRPC, while gRPC offers superior binary serialization efficiency, RESTful HTTP/JSON provides clear developer velocity benefits:
 1. **Universal Inspectability:** Inbound and outbound payloads can be intercepted, logged, and validated using standard developer tools, cURL, and Postman, greatly accelerating integration debugging between Danial (Go backend) and Nurbakyt (Python ML service).

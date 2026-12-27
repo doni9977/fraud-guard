@@ -13,6 +13,7 @@ This log documents the controlled, supplementary use of generative AI tools thro
 | 5 | 2026-12-19 | Claude (Anthropic) | Automated editorial cross-check across markdown documentation to detect naming drift in API endpoints, probability thresholds, and metric labels | `README.md`, `docs/*.md` | Authored the technical documentation, evaluated each flagged editorial discrepancy, and manually applied necessary corrections |
 | 6 | 2026-12 | GitHub Copilot in VS Code | Context-aware inline code completion for routine boilerplate and type definitions during author-led frontend implementation | `src/frontend/` | Designed the component hierarchy and state management, reviewed and refactored all suggested snippets, implemented Vitest integration tests, and verified runtime behaviour |
 | 7 | 2026-12-19 – 2026-12-20 | Claude (Anthropic) | Post-brainstorming structural refinement of author-formulated research questions, interview protocol wording, and editorial alignment of the AI Use Statement | `docs/verification-plan.md`, `docs/project-proposal.md`, `docs/charter.md`, `docs/evidence/interviews/interview-guide.md`, report sections 1.4, 2, and 7 | Formulated the core assumptions (A1–A5), hypotheses, decision rules, and interview objectives independently; selected respondents and conducted all validation activities |
+| 8 | 2026-12-21 – 2026-12-22 | Claude (Anthropic) | PA2 drafts at the author's request: ML proof-of-concept code and its 26 automated tests (`src/ml/`); project plan with PERT estimates; risk register; acceptance tests and prioritised backlog in the SRS; renaming of requirement IDs to FR-01/NFR-01; standards check; ADR-001 … ADR-005; PA2 report draft. Hosting prices in risk R4 and the personal data law were looked up on the web and cited | `src/ml/`, `docs/project-plan.md`, `docs/risk-register.md`, `docs/requirements.md` (§4–7), `docs/standards-check.md`, `docs/adr/`, `docs/supervisor-feedback.md` §7, `capstone/pa2/` | The author set the scope and decisions recorded in the charter and PA1 (stack, fraud definition, datasets, MoSCoW priorities, the Android app). The author must run the tests and the training on the real datasets, check the estimates against his own availability, and be able to explain every file before submission |
 
 ## 2. Representative prompts
 
@@ -32,3 +33,7 @@ This log documents the controlled, supplementary use of generative AI tools thro
 ### Research Protocol & Documentation Alignment (entry 7)
 - *"Following my draft notes on assumptions A1–A5 and research hypotheses, suggest clearer academic phrasing and logical grouping for a semi-structured interview guide."*
 - *"Review this draft AI Use Statement for clarity, conciseness, and alignment with academic reporting conventions."*
+
+### PA2 drafting (entry 8)
+- Request from the author (translated from Russian): *"Prepare PA2 now without the supervisor's feedback; I will show it to him later."*
+- Earlier PA2 request (translated): *"What does PA2 ask me to do?"* — with the assignment file attached.
