@@ -50,12 +50,16 @@ The estimates above are the baseline and are not changed afterwards. Status is t
 - **Scope change:** accounts (FR-06), feedback (FR-07) and the dashboard (FR-08) were outside the baseline and are finished. The change still has to be agreed with the supervisor (risk R6).
 - **Capacity:** 7 weeks × 25 h ≈ 175 h against ≈ 104 h, so about 70 h are a reserve for risks and for Russian and Kazakh messages (FR-09).
 
+### 1.2 Earned value at the end of S3
+
+Planned value 26.3 h, earned value 78.3 h (T2–T9, T1 without relabelling, T12 without deployment), schedule variance +52.0 h. FR-06 to FR-08 are not counted. Most of the code was generated with an AI tool, so this velocity is not used as a forecast. Method, burndown chart and cost variance: `capstone/mtr/MTR_Report.docx`, data: `capstone/mtr/burndown.csv`.
+
 ## 2. Milestones
 
 | Milestone | Week | Date | Content | Evidence | Status (27 Dec 2026) |
 |---|---|---|---|---|---|
 | M1 PA1 | 2 | 20 Dec 2026 | Problem definition, related work | tag `pa1` | Done |
-| M2 PA2 + MTR | 3 | 27 Dec 2026 | Plan, SRS, design, ML proof of concept; prototype demonstration (≥ 25% of the project) | tag `pa2`, demo | In progress |
+| M2 PA2 + MTR | 3 | 27 Dec 2026 | Plan, SRS, design, ML proof of concept; prototype demonstration (≥ 25% of the project) | tag `pa2`, tag `mtr`, demo | PA2 tagged; MTR report ready |
 | M3 Core backend | 4 | 3 Jan 2027 | `POST /api/v1/analyze` end to end with PostgreSQL | API tests pass | Reached early (27 Dec) |
 | M4 Web MVP | 5 | 10 Jan 2027 | Frontend on the real API, history, CI | MVP demo (FR-01 to FR-05) | Works locally, CI passed (PR #16); not deployed yet |
 | M5 Channels | 7 | 24 Jan 2027 | Ingestion API, Telegram bot, staging deployment | integration tests | Ingestion API done; bot and staging open |
