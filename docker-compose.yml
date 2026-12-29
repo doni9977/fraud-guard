@@ -1,4 +1,5 @@
-# Local start with Docker: POSTGRES_PASSWORD=... docker compose up --build
+# Local start with Docker: POSTGRES_PASSWORD=... APP_DB_PASSWORD=... docker compose up --build
+# POSTGRES_PASSWORD belongs to the administrator of the database, APP_DB_PASSWORD to the backend (letters and digits).
 # The model is built into the ML image, so train it first (src/ml/README.md).
 services:
   db:
@@ -7,7 +8,9 @@ services:
       POSTGRES_USER: fraudguard
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
       POSTGRES_DB: fraudguard
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD}
     volumes: ["pgdata:/var/lib/postgresql/data"]
+    configs: [{ source: init_db, target: /docker-entrypoint-initdb.d/init-db.sh }]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U fraudguard"]
       interval: 5s
@@ -20,10 +23,17 @@ services:
       db: { condition: service_healthy }
       ml: { condition: service_started }
     environment:
-      DATABASE_URL: postgres://fraudguard:${POSTGRES_PASSWORD}@db:5432/fraudguard?sslmode=disable
+      DATABASE_URL: postgres://fraudguard_app:${APP_DB_PASSWORD}@db:5432/fraudguard?sslmode=disable
       ML_SERVICE_URL: http://ml:8000
       CORS_ORIGIN: http://localhost:5173
       JWT_SECRET: ${JWT_SECRET:-}
     ports: ["127.0.0.1:8080:8080"]
+configs:
+  init_db: # runs once, when the database is created: the backend gets an account without administrator rights
+    content: |
+      psql -v ON_ERROR_STOP=1 -v password="$$APP_DB_PASSWORD" -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" <<'SQL'
+      CREATE ROLE fraudguard_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD :'password';
+      GRANT USAGE, CREATE ON SCHEMA public TO fraudguard_app;
+      SQL
 volumes:
   pgdata:
