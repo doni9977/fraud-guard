@@ -87,7 +87,7 @@ describe('Registration and sign-in (FR-06)', () => {
     );
     await fillAndSend(user, { ...email, Password: 'right-password' }, 'Sign in');
     expect(await sidebarName()).toHaveTextContent('User');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Connected Sources');
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Connected Sources');
   });
 
   it('tells how long to wait after too many attempts', async () => {
