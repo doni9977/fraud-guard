@@ -15,6 +15,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"strings"
@@ -57,6 +58,16 @@ func run(ctx context.Context, log *slog.Logger, args []string) error {
 		return command(ctx, db, args)
 	}
 
+	if super, err := db.Superuser(ctx); err != nil {
+		return err
+	} else if super {
+		log.Warn("the backend is connected as an administrator of the database, scripts/db-limit-rights.ps1 fixes it")
+	}
+	for _, origin := range cfg.CORSOrigins {
+		if u, err := url.Parse(origin); err != nil || u.Scheme != "https" && u.Hostname() != "localhost" && u.Hostname() != "127.0.0.1" {
+			log.Warn("the web application is not on HTTPS, passwords can be read on the way", "origin", origin)
+		}
+	}
 	if cfg.JWTSecret == "" {
 		log.Warn("JWT_SECRET is not set, a random one is used: access tokens stop working when the backend restarts")
 		cfg.JWTSecret = rand.Text() + rand.Text()
