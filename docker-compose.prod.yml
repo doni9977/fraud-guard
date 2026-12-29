@@ -1,0 +1,35 @@
+# Server with HTTPS. Only ports 80 and 443 are open; Caddy gets and renews the certificate by itself. The domain
+# must already point to the server. Put SITE_ADDRESS=fraudguard.example.com, POSTGRES_PASSWORD, APP_DB_PASSWORD,
+# JWT_SECRET (openssl rand -hex 32 for each) and SMTP_* into .env next to this file, then:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+services:
+  db:
+    restart: unless-stopped
+  ml:
+    restart: unless-stopped
+  backend:
+    restart: unless-stopped
+    ports: !reset []
+    environment:
+      CORS_ORIGIN: https://${SITE_ADDRESS:?set SITE_ADDRESS}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+      TRUSTED_PROXIES: 172.30.77.0/24 # Caddy; without it all visitors would share one request limit
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+  web:
+    build: src/frontend
+    restart: unless-stopped
+    depends_on: [backend]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS}
+    ports: ["80:80", "443:443"]
+    volumes: ["caddy:/data"]
+networks:
+  default:
+    ipam:
+      config: [{ subnet: 172.30.77.0/24 }]
+volumes:
+  caddy:

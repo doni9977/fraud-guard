@@ -1,0 +1,24 @@
+# Web server of the platform: HTTPS, the built web application and the way to the backend.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	handle /api/v1/* {
+		reverse_proxy backend:8080
+	}
+
+	handle {
+		root * /srv
+		# Scripts only from our own files: a script injected into the page does not run.
+		header {
+			Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+			Strict-Transport-Security "max-age=31536000"
+			X-Content-Type-Options nosniff
+			X-Frame-Options DENY
+			Referrer-Policy no-referrer
+			Permissions-Policy "camera=(), microphone=(), geolocation=()"
+			-Server
+		}
+		try_files {path} /index.html
+		file_server
+	}
+}

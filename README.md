@@ -164,7 +164,12 @@ The script downloads the datasets, runs the tests and writes `artifacts/model.jo
 powershell -ExecutionPolicy Bypass -File scripts/dev.ps1
 ```
 
-**Docker.** `POSTGRES_PASSWORD=... JWT_SECRET=... docker compose up --build` starts the database, the ML service and the backend; start the frontend as shown below.
+**Docker.** `POSTGRES_PASSWORD=... APP_DB_PASSWORD=... JWT_SECRET=... docker compose up --build` starts the database, the ML service and the backend; start the frontend as shown below.
+
+**Server with HTTPS.** `docker-compose.prod.yml` adds Caddy, which serves the web application and gets the certificate by itself. Only ports 80 and 443 are open. The settings are described at the top of the file.
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+```
 
 **By hand:**
 ```bash
@@ -174,6 +179,10 @@ cd src/frontend && cp .env.example .env && npm ci && npm run dev
 ```
 
 **Settings** are read from `config/.env` or from environment variables; `config/.env.example` explains them. `JWT_SECRET` signs the access tokens: at least 32 random characters, created by `scripts/dev.ps1`. Password recovery needs a mail server (`SMTP_*`); without one a local backend writes the link to its log.
+
+**Database account.** The backend does not need administrator rights in PostgreSQL. A local database created before this rule is changed once with `scripts/db-limit-rights.ps1`; new ones are set up this way from the start.
+
+**Security log.** The backend writes sign-ins, failed and blocked attempts, password changes and refused access to the dashboard as `msg=security event=...` with the account id and the IP address, without e-mails, passwords or tokens.
 
 **Administrator.** Create an account on the web page, then give it the role in `src/backend`:
 ```bash

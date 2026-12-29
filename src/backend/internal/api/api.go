@@ -68,7 +68,7 @@ type Accounts interface {
 	AttachSession(ctx context.Context, userID, browserSession string) error
 	SetPassword(ctx context.Context, userID, passwordHash, keepSession string) error
 	CreateReset(ctx context.Context, email, tokenHash string, ttl time.Duration) error
-	ResetPassword(ctx context.Context, tokenHash, passwordHash string) error
+	ResetPassword(ctx context.Context, tokenHash, passwordHash string) (userID string, err error)
 
 	CreateConnection(ctx context.Context, userID *string, channelType, name string) (store.Connection, string, error)
 	ListConnections(ctx context.Context, userID string) ([]store.Connection, error)
@@ -124,11 +124,11 @@ func (s *Server) Router(corsOrigins, trustedProxies []string) (*gin.Engine, erro
 	if err := r.SetTrustedProxies(trustedProxies); err != nil {
 		return nil, err
 	}
-	r.Use(s.logRequests, gin.Recovery(), securityHeaders, cors(corsOrigins))
+	r.Use(s.logRequests, gin.Recovery(), s.securityHeaders, cors(corsOrigins))
 	r.NoRoute(func(c *gin.Context) { fail(c, http.StatusNotFound, "not_found", "Unknown endpoint.") })
 
 	r.GET("/healthz", func(c *gin.Context) { c.JSON(http.StatusOK, gin.H{"status": "ok"}) })
-	r.GET("/readyz", s.ready)
+	r.GET("/readyz", newRateLimiter(rateLimit, time.Minute).middleware, s.ready) // asks the database and the ML service
 	v1 := r.Group("/api/v1", drainBody, newRateLimiter(rateLimit, time.Minute).middleware)
 	v1.GET("/openapi.yaml", func(c *gin.Context) { c.Data(http.StatusOK, "application/yaml; charset=utf-8", openAPI) })
 	v1.POST("/analyze", s.analyze)
@@ -160,7 +160,7 @@ func (s *Server) Router(corsOrigins, trustedProxies []string) (*gin.Engine, erro
 	sources.PATCH("/:id", s.renameConnection)
 	sources.DELETE("/:id", s.disconnect)
 
-	admin := v1.Group("/admin", s.requireUser, requireAdmin)
+	admin := v1.Group("/admin", s.requireUser, s.requireAdmin)
 	admin.GET("/stats", s.adminStats)
 	admin.GET("/feedback", s.reports)
 	return r, nil

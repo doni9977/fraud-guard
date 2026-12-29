@@ -71,7 +71,8 @@ try {
     }
 
     # --- settings and database
-    if (-not (Test-Path $envFile)) {
+    $firstRun = -not (Test-Path $envFile)
+    if ($firstRun) {
         if (Test-Path $pgData) { throw "$pgData exists but config\.env is missing. Restore config\.env or move the old database folder away." }
         $initdb = Find-Program "initdb.exe" "pgsql\bin\initdb.exe" "Install PostgreSQL from https://www.postgresql.org/download/"
         Write-Host "First run: creating a local database in $pgData"
@@ -100,6 +101,10 @@ try {
             if ($code -ne 0) { throw "PostgreSQL did not start, see logs\postgres.log" }
         }
         $pgCtl = $ctl
+        if ($firstRun) {
+            & "$PSScriptRoot\db-limit-rights.ps1" -EnvFile $envFile
+            $env:DATABASE_URL = [regex]::Match([IO.File]::ReadAllText($envFile), '(?m)^\s*DATABASE_URL=(\S+)').Groups[1].Value
+        }
     }
 
     # --- services; they listen on 127.0.0.1 only

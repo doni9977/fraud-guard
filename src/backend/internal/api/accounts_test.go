@@ -1,11 +1,11 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/json"
 	"fmt"
-	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -46,6 +46,7 @@ type site struct {
 	conn *pgx.Conn // for looking into the tables
 	ml   *fakeML
 	mail *fakeMail
+	logs *bytes.Buffer
 	h    http.Handler
 }
 
@@ -89,8 +90,8 @@ func newSite(t *testing.T) *site {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := &site{t: t, db: db, conn: conn, ml: &fakeML{p: 0.9}, mail: &fakeMail{}}
-	server := NewServer(db, s.ml, slog.New(slog.NewTextHandler(io.Discard, nil)), tokens, s.mail, origin)
+	s := &site{t: t, db: db, conn: conn, ml: &fakeML{p: 0.9}, mail: &fakeMail{}, logs: &bytes.Buffer{}}
+	server := NewServer(db, s.ml, slog.New(slog.NewTextHandler(s.logs, nil)), tokens, s.mail, origin)
 	server.background = func(f func()) { f() }
 	if s.h, err = server.Router([]string{origin}, nil); err != nil {
 		t.Fatal(err)
@@ -416,6 +417,32 @@ func TestPasswordGuessingIsStopped(t *testing.T) {
 		alice.want(403, "wrong_password", "POST", "/api/v1/users/me/delete", m{"current_password": "guess"})
 	}
 	alice.want(429, "rate_limited", "POST", "/api/v1/users/me/delete", m{"current_password": password})
+}
+
+func TestSignInsAreLoggedWithoutPersonalData(t *testing.T) {
+	s := newSite(t)
+	alice := s.signUp("alice@example.com")
+	id, _ := alice.want(200, "", "GET", "/api/v1/users/me", nil)["id"].(string)
+	login := func(password string) {
+		s.browser().send("POST", "/api/v1/auth/login", m{"email": "alice@example.com", "password": password})
+	}
+	login(password)
+	for range 11 {
+		login("wrong password")
+	}
+	alice.want(403, "admin_only", "GET", "/api/v1/admin/stats", nil)
+	logs := s.logs.String()
+	for _, line := range []string{"event=registered user=" + id, "event=login user=" + id + " ip=192.0.2.1",
+		"event=login_failed user=" + id, `event=login_blocked user=""`, "event=admin_denied user=" + id} {
+		if !strings.Contains(logs, line) {
+			t.Errorf("the log has no %q", line)
+		}
+	}
+	for _, private := range []string{"alice@", password, "wrong password", alice.token, alice.cookie.Value} {
+		if strings.Contains(logs, private) {
+			t.Errorf("the log contains %q", private)
+		}
+	}
 }
 
 func TestHistoryMovesToTheAccountAndIsPrivate(t *testing.T) {

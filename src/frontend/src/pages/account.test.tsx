@@ -41,7 +41,7 @@ describe('Registration and sign-in (FR-06)', () => {
       'Create account',
     );
     expect(await sidebarName()).toHaveTextContent('Aigerim');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
       'Message Security Overview',
     );
     expect(sent).toEqual([session]);
@@ -87,7 +87,7 @@ describe('Registration and sign-in (FR-06)', () => {
     );
     await fillAndSend(user, { ...email, Password: 'right-password' }, 'Sign in');
     expect(await sidebarName()).toHaveTextContent('User');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Connected Sources');
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Connected Sources');
   });
 
   it('tells how long to wait after too many attempts', async () => {

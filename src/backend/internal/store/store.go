@@ -71,6 +71,12 @@ func Open(ctx context.Context, url string) (*Store, error) {
 func (s *Store) Close()                         { s.pool.Close() }
 func (s *Store) Ping(ctx context.Context) error { return s.pool.Ping(ctx) }
 
+// Superuser tells whether the backend is connected as an administrator of the database, which it does not need.
+func (s *Store) Superuser(ctx context.Context) (super bool, err error) {
+	err = s.pool.QueryRow(ctx, `SELECT rolsuper FROM pg_roles WHERE rolname = current_user`).Scan(&super)
+	return super, err
+}
+
 // Migrate applies the embedded SQL files that have not been applied yet, all in one transaction.
 func (s *Store) Migrate(ctx context.Context) error {
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {

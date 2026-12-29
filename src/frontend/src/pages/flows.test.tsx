@@ -433,7 +433,7 @@ describe('Connected sources and API docs', () => {
     expect(screen.getByRole('heading', { name: 'POST /api/v1/analyze' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /\/api\/v1\/messages\/ingest/ }));
     expect(
-      screen.getByRole('heading', { name: 'POST /api/v1/messages/ingest' }),
+      await screen.findByRole('heading', { name: 'POST /api/v1/messages/ingest' }),
     ).toBeInTheDocument();
   });
 });

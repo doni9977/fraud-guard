@@ -2,10 +2,12 @@ package api
 
 import (
 	"io"
+	"log/slog"
 	"math"
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -16,10 +18,25 @@ func fail(c *gin.Context, status int, code, message string) {
 	c.AbortWithStatusJSON(status, gin.H{"error": code, "message": message})
 }
 
-func securityHeaders(c *gin.Context) {
+// securityHeaders: the API answers with data only, so a browser must never run or frame an answer.
+func (s *Server) securityHeaders(c *gin.Context) {
 	c.Header("X-Content-Type-Options", "nosniff")
+	c.Header("X-Frame-Options", "DENY")
+	c.Header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+	c.Header("Referrer-Policy", "no-referrer")
 	c.Header("Cache-Control", "no-store")
+	if s.https() {
+		c.Header("Strict-Transport-Security", "max-age=31536000")
+	}
 	c.Next()
+}
+
+func (s *Server) https() bool { return strings.HasPrefix(s.webURL, "https://") }
+
+// audit records a security event: who (the id of the account, empty when unknown) and from which address. E-mails,
+// passwords, tokens and keys are never logged.
+func (s *Server) audit(c *gin.Context, level slog.Level, event, userID string) {
+	s.log.Log(c.Request.Context(), level, "security", "event", event, "user", userID, "ip", c.ClientIP())
 }
 
 // drainBody reads what a rejected request (401, 429) left unread. Otherwise the server closes the connection
