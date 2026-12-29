@@ -16,6 +16,7 @@ from sklearn.svm import LinearSVC
 
 from .indicators import detect_indicators
 from .normalize import normalize
+from .russian import FUNCTION_WORDS as RUSSIAN_FUNCTION_WORDS
 
 SEED = 42
 _FRAUD_RULE_TYPES = {"suspicious_url", "sensitive_info", "reward_or_prize", "payment_request"}
@@ -36,27 +37,27 @@ class KeywordRuleBaseline(BaseEstimator, ClassifierMixin):
         return (self.predict_proba(texts)[:, 1] >= 0.5).astype(int)
 
 
-def _features() -> FeatureUnion:
+def _features(preprocessor) -> FeatureUnion:
     return FeatureUnion([
-        ("word", TfidfVectorizer(preprocessor=normalize, ngram_range=(1, 2), min_df=2, sublinear_tf=True)),
-        ("char", TfidfVectorizer(preprocessor=normalize, analyzer="char_wb", ngram_range=(3, 5), min_df=3, sublinear_tf=True)),
+        ("word", TfidfVectorizer(preprocessor=preprocessor, ngram_range=(1, 2), min_df=2, sublinear_tf=True)),
+        ("char", TfidfVectorizer(preprocessor=preprocessor, analyzer="char_wb", ngram_range=(3, 5), min_df=3, sublinear_tf=True)),
     ])
 
 
-def build_candidates() -> dict[str, BaseEstimator]:
+def build_candidates(preprocessor=normalize) -> dict[str, BaseEstimator]:
     """Baselines first, then candidate models. All work on raw text."""
     return {
         "keyword_rules": KeywordRuleBaseline(),
         "naive_bayes_tfidf": Pipeline([
-            ("tfidf", TfidfVectorizer(preprocessor=normalize, ngram_range=(1, 2), min_df=2)),
+            ("tfidf", TfidfVectorizer(preprocessor=preprocessor, ngram_range=(1, 2), min_df=2)),
             ("clf", MultinomialNB()),
         ]),
-        "logreg_tfidf": Pipeline([("features", _features()),
+        "logreg_tfidf": Pipeline([("features", _features(preprocessor)),
                                   ("clf", LogisticRegression(C=4.0, class_weight="balanced", max_iter=2000, random_state=SEED))]),
-        "linear_svm_tfidf": Pipeline([("features", _features()),
+        "linear_svm_tfidf": Pipeline([("features", _features(preprocessor)),
                                       ("clf", CalibratedClassifierCV(LinearSVC(C=0.5, class_weight="balanced", random_state=SEED), cv=3))]),
         "random_forest_tfidf": Pipeline([
-            ("tfidf", TfidfVectorizer(preprocessor=normalize, ngram_range=(1, 2), min_df=2, max_features=20000)),
+            ("tfidf", TfidfVectorizer(preprocessor=preprocessor, ngram_range=(1, 2), min_df=2, max_features=20000)),
             ("clf", RandomForestClassifier(n_estimators=300, class_weight="balanced", n_jobs=-1, random_state=SEED)),
         ]),
     }
@@ -70,7 +71,7 @@ EXPLAINABLE = ("logreg_tfidf", "linear_svm_tfidf")
 # Tokens that normalize() puts in place of links and numbers, as shown to the user.
 _PLACEHOLDERS = {"url": "[link]", "num": "[number]"}
 # The scikit-learn list also contains words that matter in fraud messages.
-_FUNCTION_WORDS = ENGLISH_STOP_WORDS - {"amount", "bill", "call", "detail", "fill", "find", "interest", "name", "system"}
+_FUNCTION_WORDS = (ENGLISH_STOP_WORDS - {"amount", "bill", "call", "detail", "fill", "find", "interest", "name", "system"}) | RUSSIAN_FUNCTION_WORDS
 
 
 def _readable(term: str) -> str | None:

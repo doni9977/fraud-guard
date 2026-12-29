@@ -46,6 +46,6 @@ def model_file(tmp_path, toy_model, monkeypatch):
     path = tmp_path / "model.joblib"
     joblib.dump(toy_model, path)
     monkeypatch.setenv("FRAUDGUARD_MODEL", str(path))
-    service.get_model.cache_clear()
+    service.get_model.cache_clear(), service.get_russian_model.cache_clear()
     yield path
-    service.get_model.cache_clear()
+    service.get_model.cache_clear(), service.get_russian_model.cache_clear()
