@@ -41,7 +41,7 @@ describe('Registration and sign-in (FR-06)', () => {
       'Create account',
     );
     expect(await sidebarName()).toHaveTextContent('Aigerim');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
       'Message Security Overview',
     );
     expect(sent).toEqual([session]);
