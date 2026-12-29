@@ -1,0 +1,147 @@
+{
+  "app": {
+    "name": "FraudGuard",
+    "tagline": "Fraud message protection"
+  },
+  "language": {
+    "label": "Interface language"
+  },
+  "analyze": {
+    "title": "Analyze a Message",
+    "subtitle": "Paste a suspicious message to receive a risk assessment and an explanation.",
+    "content": "Message content",
+    "placeholder": "Paste a suspicious SMS or Telegram message here…",
+    "counter": "{{value}} / {{max}}",
+    "examples": "Try an example:",
+    "language": "Message language",
+    "consent": "I confirm that I have permission to analyze this message.",
+    "clear": "Clear",
+    "button": "Analyze message",
+    "privacyTitle": "Privacy note",
+    "privacyText": "Message content is processed for analysis. Full private message bodies are not stored by default.",
+    "lang": {
+      "auto": "Auto-detect",
+      "en": "English",
+      "ru": "Russian",
+      "kk": "Kazakh"
+    },
+    "progress": {
+      "title": "Analyzing message",
+      "text": "We're checking language patterns, links, urgency signals, and impersonation indicators."
+    }
+  },
+  "errors": {
+    "empty": "Enter a message to analyze.",
+    "too_long": "The message is longer than 10,000 characters.",
+    "consent": "Confirm that you have permission to analyze this message.",
+    "timeout": "The server did not answer in time. Please try again.",
+    "network": "Could not reach the server. Check your connection.",
+    "server": "The service is temporarily unavailable. Please try again later.",
+    "bad_request": "The server did not accept the request. Check the data and try again.",
+    "rate_limited_one": "Too many requests. Please wait a minute and try again.",
+    "rate_limited_other": "Too many requests. Please wait {{count}} minutes and try again.",
+    "code": {
+      "invalid_message": "The message could not be analyzed. Please check it and try again.",
+      "unauthorized": "Your session has ended. Sign in again.",
+      "session_expired": "Your session has ended. Sign in again.",
+      "not_found": "The server does not know this request. Its version is probably old: restart the backend."
+    }
+  },
+  "classification": {
+    "safe": "Safe",
+    "suspicious": "Suspicious",
+    "fraudulent": "Fraudulent"
+  },
+  "indicator": {
+    "urgency": {
+      "title": "Urgency language",
+      "description": "The message pressures the recipient to act immediately."
+    },
+    "suspicious_url": {
+      "title": "Suspicious link",
+      "description": "The link may lead to an untrusted website."
+    },
+    "sensitive_info": {
+      "title": "Sensitive information",
+      "description": "The sender asks for information that should remain private."
+    },
+    "impersonation": {
+      "title": "Impersonation indicator",
+      "description": "The message appears to imitate a trusted organization."
+    },
+    "reward_or_prize": {
+      "title": "Prize or reward offer",
+      "description": "The message promises an unexpected reward."
+    },
+    "payment_request": {
+      "title": "Payment request",
+      "description": "The message asks to pay or transfer money."
+    },
+    "contact_number": {
+      "title": "Phone number",
+      "description": "The message contains a number to call or text."
+    }
+  },
+  "result": {
+    "title": "Analysis Result",
+    "headline": {
+      "fraudulent": "This message has a high probability of being fraudulent.",
+      "suspicious": "This message shows some signs of fraud.",
+      "safe": "No strong signs of fraud were found."
+    },
+    "risk": {
+      "high": "High risk",
+      "medium": "Elevated risk",
+      "low": "Low risk"
+    },
+    "scale": {
+      "low": "Low risk",
+      "elevated": "Elevated",
+      "high": "High risk",
+      "label": "Risk scale"
+    },
+    "warning": {
+      "fraudulent": {
+        "title": "Do not open links or share personal information.",
+        "text": "The message contains multiple indicators commonly associated with financial fraud and social engineering."
+      },
+      "suspicious": {
+        "title": "Be careful before you act.",
+        "text": "Verify the sender through an official channel before replying or opening links."
+      }
+    },
+    "explanation": {
+      "title": "Why this message was flagged",
+      "titleSafe": "Why this message looks safe",
+      "count_one": "{{count}} indicator contributed to this assessment.",
+      "count_other": "{{count}} indicators contributed to this assessment.",
+      "none": "No suspicious indicators were found. This is not a guarantee that the message is safe."
+    },
+    "signal": {
+      "high": "Strong signal",
+      "medium": "Supporting signal",
+      "low": "Weak signal"
+    },
+    "disclaimer": "This result is an automated assessment and should not be considered an absolute guarantee of safety.",
+    "terms": {
+      "title": "Words that raised the risk",
+      "text": "These words from the message pushed the model towards fraud. A larger number means a stronger influence."
+    },
+    "unsupported": {
+      "title": "The model does not know this language yet",
+      "text": "It was trained on English messages. This result is based only on known signs of fraud found in the text, and its accuracy has not been measured."
+    },
+    "fraudRisk": "Risk of fraud",
+    "summary": {
+      "title": "Analysis summary",
+      "language": "Language",
+      "time": "Processing time",
+      "timeValue": "{{value}} seconds",
+      "model": "Model",
+      "rulesOnly": "rules only"
+    },
+    "actions": {
+      "another": "Analyze another message"
+    }
+  }
+}
