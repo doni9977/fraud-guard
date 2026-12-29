@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
+	"log/slog"
 	"net/http"
 	"regexp"
 	"strings"
@@ -114,8 +115,9 @@ func (s *Server) requireUser(c *gin.Context) {
 	}
 }
 
-func requireAdmin(c *gin.Context) {
-	if current(c).Role != store.RoleAdmin {
+func (s *Server) requireAdmin(c *gin.Context) {
+	if user := current(c); user.Role != store.RoleAdmin {
+		s.audit(c, slog.LevelWarn, "admin_denied", user.ID)
 		fail(c, http.StatusForbidden, "admin_only", "Only an administrator may do this.")
 	}
 }
@@ -152,7 +154,7 @@ func (s *Server) sendTokens(c *gin.Context, status int, user store.User, session
 // setRefresh sets the cookie, or removes it when maxAge is negative.
 func (s *Server) setRefresh(c *gin.Context, value string, maxAge int) {
 	http.SetCookie(c.Writer, &http.Cookie{Name: refreshCookie, Value: value, Path: refreshPath, MaxAge: maxAge,
-		HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: strings.HasPrefix(s.webURL, "https://")})
+		HttpOnly: true, SameSite: http.SameSiteStrictMode, Secure: s.https()})
 }
 
 // --- registration, sign-in and sign-out
@@ -181,6 +183,7 @@ func (s *Server) register(c *gin.Context) {
 	case err != nil:
 		s.internal(c, err)
 	default:
+		s.audit(c, slog.LevelInfo, "registered", user.ID)
 		s.signIn(c, http.StatusCreated, user)
 	}
 }
@@ -199,6 +202,7 @@ func (s *Server) login(c *gin.Context) {
 	}
 	attempt := c.ClientIP() + " " + email
 	if limited(c, s.logins, c.ClientIP()) || limited(c, s.passwords, attempt) {
+		s.audit(c, slog.LevelWarn, "login_blocked", "")
 		return
 	}
 	user, err := s.store.UserByEmail(c.Request.Context(), email)
@@ -208,10 +212,12 @@ func (s *Server) login(c *gin.Context) {
 	}
 	// The same answer after the same work for an unknown e-mail and for a wrong password.
 	if !auth.VerifyPassword(cmp.Or(user.PasswordHash, auth.Decoy()), req.Password) || user.ID == "" {
+		s.audit(c, slog.LevelWarn, "login_failed", user.ID)
 		fail(c, http.StatusUnauthorized, "invalid_credentials", "The e-mail or the password is wrong.")
 		return
 	}
 	s.passwords.forget(attempt)
+	s.audit(c, slog.LevelInfo, "login", user.ID)
 	s.signIn(c, http.StatusOK, user)
 }
 
@@ -222,7 +228,7 @@ func (s *Server) refresh(c *gin.Context) {
 	switch {
 	case errors.Is(err, store.ErrNotFound), errors.Is(err, store.ErrReused):
 		if errors.Is(err, store.ErrReused) {
-			s.log.Warn("a refresh token was used twice, its session is closed", "user", user.ID)
+			s.audit(c, slog.LevelWarn, "refresh_token_reused", user.ID) // the session is closed
 		}
 		s.setRefresh(c, "", -1)
 		fail(c, http.StatusUnauthorized, "session_expired", "The session has ended. Sign in again.")
@@ -313,13 +319,14 @@ func (s *Server) resetPassword(c *gin.Context) {
 	if !readJSON(c, &req) || !readPassword(c, req.Password, "") {
 		return
 	}
-	err := s.store.ResetPassword(c.Request.Context(), redact.Hash(strings.TrimSpace(req.Token)), auth.HashPassword(req.Password))
+	userID, err := s.store.ResetPassword(c.Request.Context(), redact.Hash(strings.TrimSpace(req.Token)), auth.HashPassword(req.Password))
 	switch {
 	case errors.Is(err, store.ErrNotFound):
 		fail(c, http.StatusBadRequest, "invalid_token", "The link is wrong, expired or was already used.")
 	case err != nil:
 		s.internal(c, err)
 	default:
+		s.audit(c, slog.LevelInfo, "password_reset", userID)
 		c.JSON(http.StatusOK, gin.H{"status": "password_changed"})
 	}
 }
@@ -335,6 +342,7 @@ func (s *Server) confirmed(c *gin.Context, password string) bool {
 		return false
 	}
 	if !auth.VerifyPassword(user.PasswordHash, password) {
+		s.audit(c, slog.LevelWarn, "wrong_password", user.ID)
 		// Not 401: the access token is fine and refreshing it would not help.
 		fail(c, http.StatusForbidden, "wrong_password", "The current password is wrong.")
 		return false
@@ -385,6 +393,7 @@ func (s *Server) changePassword(c *gin.Context) {
 		s.internal(c, err)
 		return
 	}
+	s.audit(c, slog.LevelInfo, "password_changed", user.ID)
 	c.JSON(http.StatusOK, gin.H{"status": "password_changed"})
 }
 
@@ -401,6 +410,7 @@ func (s *Server) deleteAccount(c *gin.Context) {
 		s.internal(c, err)
 		return
 	}
+	s.audit(c, slog.LevelInfo, "account_deleted", current(c).ID)
 	s.setRefresh(c, "", -1)
 	c.JSON(http.StatusOK, gin.H{"status": "deleted"})
 }

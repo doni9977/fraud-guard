@@ -189,10 +189,10 @@ func (s *Store) CreateReset(ctx context.Context, email, tokenHash string, ttl ti
 	return err
 }
 
-// ResetPassword uses up a reset token; ErrNotFound when it is unknown, expired or was used before.
-func (s *Store) ResetPassword(ctx context.Context, tokenHash, passwordHash string) error {
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
-		var userID string
+// ResetPassword uses up a reset token and returns the id of its account; ErrNotFound when the token is unknown,
+// expired or was used before.
+func (s *Store) ResetPassword(ctx context.Context, tokenHash, passwordHash string) (userID string, err error) {
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if err := tx.QueryRow(ctx, `DELETE FROM password_resets WHERE token_hash = $1 AND expires_at > now()
 			RETURNING user_id::text`, tokenHash).Scan(&userID); err != nil {
 			return err
@@ -200,9 +200,9 @@ func (s *Store) ResetPassword(ctx context.Context, tokenHash, passwordHash strin
 		return setPassword(ctx, tx, userID, passwordHash, "")
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return ErrNotFound
+		err = ErrNotFound
 	}
-	return err
+	return userID, err
 }
 
 // AttachSession moves the analyses made in a browser before signing in to the account. The session identifier
