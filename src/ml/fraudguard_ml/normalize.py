@@ -27,10 +27,34 @@ NUMBER_RE = re.compile(r"\b\d+\b")
 SPACES_RE = re.compile(r"\s+")
 
 
-def _is_mostly_latin(text: str) -> bool:
-    latin = sum(1 for ch in text if "a" <= ch.lower() <= "z")
-    cyrillic = sum(1 for ch in text if "\u0400" <= ch <= "\u04ff")
+# Latin letters written instead of Cyrillic ones in Russian spam ("3apaбoтoк", "пpuвeт"). One character replaces one
+# character, so positions in the original text stay the same.
+_TO_CYRILLIC = str.maketrans("aeopcxykmtbhuAEOPCXYKMTBHiI", "аеорсхукмтвниАЕОРСХУКМТВНіІ")
+_CYRILLIC_WORD = re.compile(r"[^\W_]*[\u0400-\u04ff][^\W_]*")
+_THREE_AS_Z = re.compile(r"^3(?=[^\W\d_]{3})")
+_LATIN_LOOKALIKES = frozenset("aeopcxykmtbhui")
+_CYRILLIC_LOOKALIKES = frozenset("аеорсхукмтвниі")
+
+
+def is_mostly_latin(text: str) -> bool:
+    """True when the text is written in Latin script. Letters that look the same in both scripts do not count,
+    unless there are no others: spam mixes them on purpose."""
+    latin = cyrillic = clear_latin = clear_cyrillic = 0
+    for ch in text.lower():
+        if "a" <= ch <= "z":
+            latin += 1
+            clear_latin += ch not in _LATIN_LOOKALIKES
+        elif ch.isalpha():
+            cyrillic += 1
+            clear_cyrillic += ch not in _CYRILLIC_LOOKALIKES
+    if clear_latin or clear_cyrillic:
+        return clear_latin >= clear_cyrillic
     return latin >= cyrillic
+
+
+def restore_cyrillic(text: str) -> str:
+    """Replace Latin lookalikes inside words that contain Cyrillic letters; the length does not change."""
+    return _CYRILLIC_WORD.sub(lambda m: _THREE_AS_Z.sub("з", m.group(0)).translate(_TO_CYRILLIC), text)
 
 
 def normalize(text: str) -> str:
@@ -39,8 +63,7 @@ def normalize(text: str) -> str:
         raise TypeError("text must be a string")
     s = unicodedata.normalize("NFKC", text)
     s = _ZERO_WIDTH.sub("", s)
-    if _is_mostly_latin(s):
-        s = s.translate(_HOMOGLYPHS)
+    s = s.translate(_HOMOGLYPHS) if is_mostly_latin(s) else restore_cyrillic(s)
     s = EMAIL_RE.sub(" <email> ", s)
     s = URL_RE.sub(" <url> ", s)
     s = PHONE_RE.sub(" <phone> ", s)
